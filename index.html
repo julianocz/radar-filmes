@@ -438,16 +438,18 @@ async function genRecs(){
       c.score+=w;c.why[why]=(c.why[why]||0)+w;
     };
     const jobs=[];
-    for(const f of S.favs){
+    // favoritos recentes + um sorteio dos antigos: cada geração traz coisas diferentes
+    const recent=S.favs.slice(-30),older=S.favs.slice(0,-30).sort(()=>Math.random()-.5).slice(0,30),sample=[...recent,...older];
+    const rp=1+Math.floor(Math.random()*2);
+    for(const f of sample){
       jobs.push(()=>api(`${f.type}/${f.id}/recommendations`).then(d=>(d.results||[]).forEach((x,i)=>add(x,f.type,`Porque você gostou de ${f.title}`,3-i*.06))));
-      jobs.push(()=>api(`${f.type}/${f.id}/similar`).then(d=>(d.results||[]).forEach(x=>add(x,f.type,`Parecido com ${f.title}`,1.2))));
+      jobs.push(()=>api(`${f.type}/${f.id}/similar`,{page:rp}).then(d=>(d.results||[]).forEach(x=>add(x,f.type,`Parecido com ${f.title}`,1.2))));
     }
-    const provIds=S.myProv.length&&$('#onlyMine').checked?S.myProv.map(p=>p.id).join('|'):'';
+    const pp=provParams(),dp=1+Math.floor(Math.random()*3);
     for(const k of prof.top.slice(0,3))for(const t of['movie','tv']){
       const ids=GROUPS[k][t==='movie'?'m':'t'];if(!ids.length)continue;
-      for(const page of[1,2])jobs.push(()=>api(`discover/${t}`,{with_genres:ids.join('|'),sort_by:'popularity.desc',page,
-        'vote_count.gte':t==='movie'?300:120,'vote_average.gte':6.5,
-        watch_region:provIds?'BR':'',with_watch_providers:provIds,with_watch_monetization_types:provIds?'flatrate|free|ads':''})
+      for(const page of[dp,dp+1])jobs.push(()=>api(`discover/${t}`,{with_genres:ids.join('|'),sort_by:'popularity.desc',page,
+        'vote_count.gte':t==='movie'?200:80,'vote_average.gte':6.3,...pp})
         .then(d=>(d.results||[]).forEach(x=>add(x,t,`Porque você curte ${GROUPS[k].n}`,.9))));
     }
     let done=0;
@@ -458,7 +460,8 @@ async function genRecs(){
       c.score+=aff*2+c.vote/10*1.5+Math.min(c.votes,3000)/3000*.5-(c.votes<50?1.5:0);
       c.reason=Object.entries(c.why).sort((a,b)=>b[1]-a[1])[0]?.[0]||'';delete c.why;
     }
-    S.recs=[...cand.values()].sort((a,b)=>b.score-a.score).slice(0,72);
+    for(const k in NEXTPG)delete NEXTPG[k];
+    S.recs=[...cand.values()].sort((a,b)=>b.score-a.score).slice(0,90);
     if(!S.recs.length){st('Não achei indicações. Marque mais alguns títulos.');renderRecs();return}
     S.recs.forEach(m=>{if(PCACHE.has(m.uid))m.prov=PCACHE.get(m.uid)});
     renderRecs();
@@ -466,64 +469,69 @@ async function genRecs(){
     await pool(S.recs,6,async m=>{try{await getProv(m)}catch{m.prov=null}const el=$(`[data-pv="${m.uid}"]`);if(el)el.innerHTML=provHTML(m.prov);st(`Verificando streamings… ${++k}/${S.recs.length}`)});
     store.set('rf_recs',S.recs);renderRecs();
     st(`${S.recs.length} indicações com base em ${n} favorito${n>1?'s':''}.`);
+    if((S.pv.size||S.grp!=='all')&&recVisible()<12)await loadMore();
   }catch(e){st('Erro: '+e.message)}
   finally{btns.forEach(b=>b.disabled=false)}
 }
-// Busca mais títulos de um gênero escolhido (ex.: Guerra), mesmo sem favoritos desse gênero
-const EXPLORED=new Set(),EXPLORING=new Set();
-async function exploreGenre(k){
-  if(EXPLORED.has(k)||!GROUPS[k])return;
-  if(!KEY()){showTab('ajustes');toast('Cole sua chave do TMDB primeiro');return}
-  EXPLORED.add(k);EXPLORING.add(k);renderRecs();
-  const st=t=>$('#status').textContent=t;st(`Buscando os melhores de ${GROUPS[k].n}…`);
-  const skip=new Set([...S.favs.map(f=>f.uid),...S.nope,...S.recs.map(m=>m.uid)]),prof=profile(),n=Math.max(S.favs.length,1),novos=new Map();
-  const provIds=S.myProv.length&&$('#onlyMine').checked?S.myProv.map(p=>p.id).join('|'):'';
-  const jobs=[];
-  for(const t of['movie','tv']){
-    const ids=GROUPS[k][t==='movie'?'m':'t'];if(!ids.length)continue;
-    for(const page of[1,2,3])jobs.push(()=>api(`discover/${t}`,{with_genres:ids.join('|'),sort_by:'popularity.desc',page,
-      'vote_count.gte':t==='movie'?200:80,'vote_average.gte':6.3,
-      watch_region:provIds?'BR':'',with_watch_providers:provIds,with_watch_monetization_types:provIds?'flatrate|free|ads':''})
-      .then(d=>(d.results||[]).forEach(x=>{const m=norm(x,t);if(skip.has(m.uid)||novos.has(m.uid))return;
-        let aff=0;for(const g of groupsOf(m.genres))aff+=(prof.count[g]||0)/n;
-        m.score=aff*2+m.vote/10*1.5+Math.min(m.votes,3000)/3000*.5;m.reason=`Destaque em ${GROUPS[k].n}`;novos.set(m.uid,m)})));
-  }
-  try{
-    await pool(jobs,5,j=>j());
-    const add=[...novos.values()].sort((a,b)=>b.score-a.score).slice(0,40);
-    add.forEach(m=>{if(PCACHE.has(m.uid))m.prov=PCACHE.get(m.uid)});
-    S.recs=[...S.recs,...add];EXPLORING.delete(k);renderRecs();
-    let c=0;await pool(add,6,async m=>{try{await getProv(m)}catch{m.prov=null}const el=$(`[data-pv="${m.uid}"]`);if(el)el.innerHTML=provHTML(m.prov);st(`Verificando streamings… ${++c}/${add.length}`)});
-    store.set('rf_recs',S.recs);renderRecs();
-    st(add.length?`${add.length} títulos de ${GROUPS[k].n} adicionados.`:`Não achei mais títulos de ${GROUPS[k].n}.`);
-  }catch(e){EXPLORED.delete(k);st('Erro: '+e.message)}
-  finally{EXPLORING.delete(k)}
+// ---------- buscar mais títulos (gênero, streaming ou o seu gosto), página por página ----------
+const PVINFO=new Map((store.get('rf_pvinfo',[])||[]).map(o=>[o.k,o])),NEXTPG={},BUSY=new Set();
+const pvIds=()=>[...S.pv].map(k=>PVINFO.get(k)).filter(o=>o&&o.id).map(o=>o.id);
+function provParams(extraIds){
+  const ids=extraIds||(S.pv.size?pvIds():(S.myProv.length&&$('#onlyMine').checked?S.myProv.map(p=>p.id):[]));
+  return ids.length?{watch_region:'BR',with_watch_providers:ids.join('|'),with_watch_monetization_types:'flatrate|free|ads'}:{};
 }
-const PVINFO=new Map(),PVEXPLORED=new Set();
-async function exploreProvider(o){
-  if(PVEXPLORED.has(o.k)||!o.id)return;
+async function discoverMore(key,label,reason,params){
+  if(BUSY.has(key))return;
   if(!KEY()){showTab('ajustes');toast('Cole sua chave do TMDB primeiro');return}
-  PVEXPLORED.add(o.k);
-  const st=t=>$('#status').textContent=t;st(`Buscando mais títulos na ${o.name}…`);
-  const prof=profile(),n=Math.max(S.favs.length,1),skip=new Set([...S.favs.map(f=>f.uid),...S.nope,...S.recs.map(m=>m.uid)]),novos=new Map();
-  const tops=prof.top.slice(0,3),jobs=[];
-  for(const t of['movie','tv']){
-    const ids=[...new Set(tops.flatMap(k=>GROUPS[k][t==='movie'?'m':'t']))];
-    for(const page of[1,2])jobs.push(()=>api(`discover/${t}`,{with_watch_providers:o.id,watch_region:'BR',with_watch_monetization_types:'flatrate|free|ads',
-      with_genres:ids.join('|'),sort_by:'popularity.desc',page,'vote_count.gte':t==='movie'?150:60,'vote_average.gte':6}).then(d=>(d.results||[]).forEach(x=>{
-        const m=norm(x,t);if(skip.has(m.uid)||novos.has(m.uid))return;
-        let aff=0;for(const g of groupsOf(m.genres))aff+=(prof.count[g]||0)/n;
-        m.score=aff*2+m.vote/10*1.5+Math.min(m.votes,3000)/3000*.5;m.reason=tops.length?`Na ${o.name} e com a sua cara`:`Destaque na ${o.name}`;novos.set(m.uid,m)})));
+  BUSY.add(key);renderRecs();
+  const st=t=>$('#status').textContent=t;st(`Buscando ${label}…`);
+  const p0=NEXTPG[key]||1;NEXTPG[key]=p0+2;
+  const prof=profile(),n=Math.max(S.favs.length,1),skip=new Set([...S.favs.map(f=>f.uid),...S.nope,...S.recs.map(m=>m.uid)]),novos=new Map(),jobs=[];
+  for(const t of['movie','tv']){const pr=params(t);if(!pr)continue;
+    for(const page of[p0,p0+1])jobs.push(()=>api(`discover/${t}`,{sort_by:'popularity.desc',page,'vote_count.gte':t==='movie'?120:50,'vote_average.gte':6,...pr}).then(d=>(d.results||[]).forEach(x=>{
+      const m=norm(x,t);if(skip.has(m.uid)||novos.has(m.uid))return;
+      let aff=0;for(const g of groupsOf(m.genres))aff+=(prof.count[g]||0)/n;
+      m.score=aff*2+m.vote/10*1.5+Math.min(m.votes,3000)/3000*.5;m.reason=reason;novos.set(m.uid,m)})));
   }
   try{
     await pool(jobs,4,j=>j());
-    const add=[...novos.values()].sort((a,b)=>b.score-a.score).slice(0,40);
+    const add=[...novos.values()].sort((a,b)=>b.score-a.score);
     add.forEach(m=>{if(PCACHE.has(m.uid))m.prov=PCACHE.get(m.uid)});
-    S.recs=[...S.recs,...add];renderRecs();
+    S.recs=[...S.recs,...add];BUSY.delete(key);renderRecs();
     let c=0;await pool(add,6,async m=>{try{await getProv(m)}catch{m.prov=null}st(`Verificando streamings… ${++c}/${add.length}`)});
-    store.set('rf_recs',S.recs);renderRecs();
-    st(add.length?`${add.length} títulos da ${o.name} adicionados.`:`Não achei mais títulos na ${o.name}.`);
-  }catch(e){PVEXPLORED.delete(o.k);st('Erro: '+e.message)}
+    store.set('rf_recs',S.recs.slice(-400));renderRecs();
+    st(add.length?`+${add.length} títulos novos.`:`Não achei mais títulos novos aqui. Tente outro gênero ou streaming.`);
+  }catch(e){NEXTPG[key]=p0;st('Erro: '+e.message)}
+  finally{BUSY.delete(key);renderRecs()}
+}
+const topIds=t=>[...new Set(profile().top.slice(0,3).flatMap(k=>GROUPS[k][t==='movie'?'m':'t']))];
+function exploreGenre(k){
+  if(!GROUPS[k])return;const g=GROUPS[k];
+  return discoverMore('g:'+k+':'+[...S.pv].join(','),`mais de ${g.n}`,`Destaque em ${g.n}`,t=>{const ids=g[t==='movie'?'m':'t'];return ids.length?{with_genres:ids.join('|'),...provParams()}:null});
+}
+function exploreProvider(o){
+  if(!o||!o.id)return;
+  return discoverMore('p:'+o.k,`mais títulos na ${o.name}`,profile().top.length?`Na ${o.name} e com a sua cara`:`Destaque na ${o.name}`,t=>{const ids=topIds(t);return{...(ids.length?{with_genres:ids.join('|')}:{}),...provParams([o.id])}});
+}
+function exploreTaste(){
+  return discoverMore('taste:'+[...S.pv].join(','),'mais indicações com a sua cara','Com a sua cara',t=>{const ids=topIds(t);return{...(ids.length?{with_genres:ids.join('|')}:{}),...provParams()}});
+}
+function loadMore(){
+  if(S.grp!=='all')return exploreGenre(S.grp);
+  if(S.pv.size)return Promise.all([...S.pv].map(k=>exploreProvider(PVINFO.get(k))));
+  return exploreTaste();
+}
+const recVisible=()=>S.recs.filter(recPass).length;
+function recPass(m){
+  const ft=$('#fType').value,only=$('#onlyMine').checked;
+  if(ft==='movie'&&m.type!=='movie')return false;
+  if(ft==='tv'&&m.type!=='tv')return false;
+  if(ft==='anim'&&!(m.genres||[]).includes(16))return false;
+  if(ft==='anime'&&kindOf(m)!=='Anime')return false;
+  if(S.grp!=='all'&&!groupsOf(m.genres).includes(S.grp))return false;
+  if(S.pv.size&&!(m.prov&&m.prov.flat.some(x=>S.pv.has(base(x.name)))))return false;
+  if(only&&m.prov!==undefined&&!hasMine(m.prov))return false;
+  return true;
 }
 function renderRecs(){
   const ft=$('#fType').value,only=$('#onlyMine').checked,srt=$('#fSort').value;
@@ -537,23 +545,15 @@ function renderRecs(){
   [...S.pv].forEach(k=>{if(!pvs.has(k)&&!PVINFO.has(k))S.pv.delete(k)});
   $('#pvChips').innerHTML=(S.recs.length||S.pv.size)?`<button class="chip${S.pv.size?'':' on'}" data-act="pv" data-k="">📺 Todos os streamings</button>`+
     [...pvList,...[...S.pv].filter(k=>!pvs.has(k)).map(k=>PVINFO.get(k))].map(o=>`<button class="chip${S.pv.has(o.k)?' on':''}" data-act="pv" data-k="${esc(o.k)}" data-id="${o.id}" data-name="${esc(o.name)}" data-logo="${esc(o.logo||'')}">${o.logo?`<img src="${IMG}w45${esc(o.logo)}" alt="">`:''}${esc(o.name)}${o.n?` <span class="muted">${o.n}</span>`:''}</button>`).join(''):'';
-  let arr=S.recs.filter(m=>{
-    if(S.pv.size&&!(m.prov&&m.prov.flat.some(x=>S.pv.has(base(x.name)))))return false;
-    if(ft==='movie'&&m.type!=='movie')return false;
-    if(ft==='tv'&&m.type!=='tv')return false;
-    if(ft==='anim'&&!(m.genres||[]).includes(16))return false;
-    if(ft==='anime'&&kindOf(m)!=='Anime')return false;
-    if(S.grp!=='all'&&!groupsOf(m.genres).includes(S.grp))return false;
-    if(only&&m.prov!==undefined&&!hasMine(m.prov))return false;
-    return true;
-  });
+  let arr=S.recs.filter(recPass);
   if(srt==='vote')arr=[...arr].sort((a,b)=>b.vote-a.vote);
   if(srt==='new')arr=[...arr].sort((a,b)=>(b.year||'').localeCompare(a.year||''));
   let msg='Marque o que você gosta e toque em <b>Gerar indicações</b>, ou escolha um gênero acima.';
-  if(S.grp!=='all'&&EXPLORING.has(S.grp))msg=`Buscando títulos de ${esc(GROUPS[S.grp].n)}…`;
+  if([...BUSY].length)msg='Buscando mais títulos…';
   else
   if(S.recs.length||S.grp!=='all')msg=only&&!S.myProv.length?'Escolha seus streamings em <b>Ajustes</b> para usar esse filtro.':'Nada com esses filtros. Tente outro gênero ou tipo.';
-  $('#recs').innerHTML=arr.length?arr.map(m=>card(m,{rec:1,prov:1})).join(''):empty(msg);
+  $('#recs').innerHTML=(arr.length?arr.map(m=>card(m,{rec:1,prov:1})).join(''):empty(msg))+
+    (S.recs.length||S.pv.size||S.grp!=='all'?`<div style="grid-column:1/-1;text-align:center;padding:6px 0 10px"><button class="btn alt" data-act="more" ${[...BUSY].length?'disabled':''}>${[...BUSY].length?'⏳ Buscando…':'➕ Carregar mais indicações'}</button></div>`:'');
 }
 ['#fType','#fSort','#onlyMine'].forEach(s=>$(s).addEventListener('change',renderRecs));
 
@@ -641,11 +641,13 @@ document.addEventListener('click',e=>{
   else if(act==='pv'){
     const k=b.dataset.k;
     if(!k)S.pv.clear();else if(S.pv.has(k))S.pv.delete(k);else{S.pv.add(k);const o={k,id:+b.dataset.id,name:b.dataset.name,logo:b.dataset.logo};PVINFO.set(k,o);
-      if(S.recs.filter(m=>m.prov&&m.prov.flat.some(x=>base(x.name)===k)).length<12)exploreProvider(o)}
+      store.set('rf_pvinfo',[...PVINFO.values()])}
     store.set('rf_pvf',[...S.pv]);renderRecs();
+    if(S.pv.size&&recVisible()<12)loadMore();
   }
   else if(act==='grp'){S.grp=b.dataset.k;renderRecs();
-    if(S.grp!=='all'&&S.recs.filter(m=>groupsOf(m.genres).includes(S.grp)).length<12)exploreGenre(S.grp)}
+    if(S.grp!=='all'&&recVisible()<12)exploreGenre(S.grp)}
+  else if(act==='more')loadMore();
   else if(act==='nope'){S.nope.push(uid);S.recs=S.recs.filter(m=>m.uid!==uid);save();store.set('rf_recs',S.recs);renderRecs();toast('Ok, não vou indicar mais esse')}
   else if(act==='watched'){const m=S.list.find(x=>x.uid===uid);if(m){m.watched=!m.watched;save();renderList()}}
   else if(act==='rm'){S.list=S.list.filter(x=>x.uid!==uid);save();renderList()}
