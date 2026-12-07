@@ -290,7 +290,8 @@ try{
   const old=JSON.parse(localStorage.getItem('tmdb_favs')||'[]');
   if(!S.favs.length&&old.length)S.favs=old.map(f=>({uid:f.type+'-'+f.id,id:f.id,type:f.type,title:f.title,genres:null}));
 }catch{}
-const save=()=>{store.set('rf_key',S.key);store.set('rf_favs',S.favs);store.set('rf_list',S.list);store.set('rf_nope',S.nope);store.set('rf_myprov',S.myProv)};
+let cloudReady=false,cloudT=null;
+const save=()=>{store.set('rf_key',S.key);store.set('rf_favs',S.favs);store.set('rf_list',S.list);store.set('rf_nope',S.nope);store.set('rf_myprov',S.myProv);queueCloud()};
 save();
 
 const ITEMS=new Map(), PCACHE=new Map();
@@ -647,7 +648,7 @@ else{
   auth.getRedirectResult().catch(e=>loginScreen(e.message));
   auth.onAuthStateChanged(u=>{
     if(unsubMe){unsubMe();unsubMe=null}
-    if(!u){ME=null;IS_ADMIN=false;started=false;$('#navAdmin').hidden=true;$('#acct').hidden=true;loginScreen();return}
+    if(!u){ME=null;IS_ADMIN=false;started=false;cloudReady=false;$('#navAdmin').hidden=true;$('#acct').hidden=true;loginScreen();return}
     ME=u;IS_ADMIN=admins.includes((u.email||'').toLowerCase());
     gateShow('<p>Verificando seu acesso…</p>');
     const ref=db.collection('users').doc(u.uid);
@@ -662,7 +663,7 @@ else{
       if(st==='approved'||IS_ADMIN){
         try{const c=await db.collection('config').doc('tmdb').get();SHARED=c.exists?String(c.data().key||''):''}catch{SHARED=''}
         $('#navAdmin').hidden=!IS_ADMIN;if(IS_ADMIN){$('#sharedKey').value=SHARED;watchUsers()}
-        startApp();
+        startApp();cloudLoad();
       }else if(st==='blocked'){
         started=false;gateShow(`<h2>Acesso não liberado</h2><p>A conta <b>${esc(u.email)}</b> não tem permissão para usar o app.</p><button class="btn alt" data-act="logout">Entrar com outra conta</button>`);
       }else{
@@ -670,6 +671,34 @@ else{
       }
     },e=>gateShow(`<h2>Erro</h2><p class="gerr">${esc(e.message)}</p><button class="btn alt" data-act="logout">Sair</button>`));
   });
+}
+// ---------- favoritos e lista guardados na conta (sincroniza entre aparelhos) ----------
+const slimItem=x=>{const o={uid:x.uid,id:x.id,type:x.type,title:x.title||'',year:x.year||'',poster:x.poster||'',genres:x.genres||null,lang:x.lang||'',vote:x.vote||0};
+  if('watched' in x){o.watched=!!x.watched;o.added=x.added||0;o.overview=(x.overview||'').slice(0,400);if(x.prov!==undefined)o.prov=x.prov}return o};
+function mergeArr(a,b){const m=new Map();for(const x of[...(b||[]),...(a||[])])if(x&&x.uid)m.set(x.uid,{...(m.get(x.uid)||{}),...x});return[...m.values()]}
+async function cloudLoad(){
+  if(!ME||!db)return;
+  const ref=db.collection('userdata').doc(ME.uid),flag='rf_synced_'+ME.uid;
+  try{
+    const snap=await ref.get(),d=snap.exists?snap.data():null,first=!store.get(flag,false);
+    if(d){
+      if(first){ // primeira vez neste aparelho: junta o que tem aqui com o que está na conta
+        S.favs=mergeArr(S.favs,d.favs);S.list=mergeArr(S.list,d.list);
+        S.nope=[...new Set([...(d.nope||[]),...S.nope])];S.myProv=mergeArr(S.myProv.map(p=>({...p,uid:'p'+p.id})),(d.myProv||[]).map(p=>({...p,uid:'p'+p.id}))).map(({uid,...p})=>p);
+      }else{ // já sincronizado: a conta manda
+        S.favs=d.favs||[];S.list=(d.list||[]).map(x=>{const old=S.list.find(y=>y.uid===x.uid);return old&&x.prov===undefined?{...x,prov:old.prov}:x});S.nope=d.nope||[];S.myProv=d.myProv||[];
+      }
+    }
+    store.set(flag,true);cloudReady=true;save();cloudSaveNow();
+    syncBtns('');const t=$('section.tab.on');if(t)showTab(t.id.replace('tab-',''));
+    if(d&&first&&(d.favs||[]).length)toast(`☁️ ${S.favs.length} favoritos sincronizados com a sua conta`);
+  }catch(e){console.warn('sync',e);toast('Não consegui sincronizar: '+e.message)}
+}
+function queueCloud(){if(!cloudReady)return;clearTimeout(cloudT);cloudT=setTimeout(cloudSaveNow,1500)}
+async function cloudSaveNow(){
+  if(!cloudReady||!ME||!db)return;
+  try{await db.collection('userdata').doc(ME.uid).set({favs:S.favs.map(slimItem),list:S.list.map(slimItem),nope:S.nope.slice(-3000),myProv:S.myProv,updated:firebase.firestore.FieldValue.serverTimestamp()})}
+  catch(e){console.warn('sync save',e)}
 }
 async function googleLogin(){
   const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
