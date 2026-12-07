@@ -197,9 +197,15 @@ a.apk{text-decoration:none;display:inline-flex;align-items:center}
         <option value="anime">🎌 Só animes</option>
       </select>
       <select id="fSort">
-        <option value="score">Mais a sua cara</option>
-        <option value="vote">Melhor nota</option>
-        <option value="new">Mais recentes</option>
+        <option value="score">✨ Mais a sua cara</option>
+        <option value="vote">⭐ Melhor nota</option>
+        <option value="pop">🔥 Mais populares</option>
+        <option value="new">🆕 Mais recentes</option>
+        <option value="old">📼 Mais antigos</option>
+        <option value="oscar">🏆 Mais Oscars / Emmys</option>
+        <option value="noms">🎖️ Mais indicações (Oscar / Emmy)</option>
+        <option value="awards">🥇 Mais prêmios no geral</option>
+        <option value="az">🔤 A–Z</option>
       </select>
       <label><input type="checkbox" id="onlyMine"> Só nos streamings que eu assino</label>
     </div>
@@ -362,7 +368,7 @@ async function pool(arr,n,fn){let i=0;const run=async()=>{while(i<arr.length){co
 function norm(it,type){
   const t=it.media_type||type;
   return{uid:t+'-'+it.id,id:it.id,type:t,title:it.title||it.name||'Sem título',
-    year:(it.release_date||it.first_air_date||'').slice(0,4),poster:it.poster_path||'',
+    year:(it.release_date||it.first_air_date||'').slice(0,4),date:it.release_date||it.first_air_date||'',poster:it.poster_path||'',
     vote:it.vote_average||0,votes:it.vote_count||0,genres:it.genre_ids||(it.genres||[]).map(g=>g.id),
     overview:it.overview||'',lang:it.original_language||''};
 }
@@ -415,7 +421,7 @@ function card(m,o={}){
   return`<article class="card${o.list&&m.watched?' done':''}">
     <div class="ph">${m.poster?`<img loading="lazy" src="${IMG}w342${esc(m.poster)}" alt="">`:`<div class="noimg">${esc(m.title)}</div>`}
       <span class="tag">${kindOf(m)}</span>${m.vote?`<span class="nota">★ ${m.vote.toFixed(1)}</span>`:''}<button class="pshare" data-act="share1" data-uid="${m.uid}" title="Indicar para os amigos" aria-label="Indicar para os amigos">💬</button></div>
-    <div class="cb"><h3>${esc(m.title)}</h3><div class="meta">${esc(m.year||'—')}${g?' · '+esc(g):''}</div>
+    <div class="cb"><h3>${esc(m.title)}</h3><div class="meta">${esc(m.year||'—')}${g?' · '+esc(g):''}</div>${awHTML(m)}
       ${o.rec&&m.reason?`<div class="why">${esc(m.reason)}</div>`:''}
       ${o.prov?`<div data-pv="${m.uid}">${provHTML(m.prov)}</div>`:''}
       ${m.overview?`<details><summary>Sinopse</summary><p>${esc(m.overview)}</p></details>`:''}
@@ -538,7 +544,7 @@ function provParams(extraIds){
   return ids.length?{watch_region:'BR',with_watch_providers:ids.join('|'),with_watch_monetization_types:'flatrate|free|ads'}:{};
 }
 async function discoverMore(key,label,reason,params){
-  key+='|'+$('#fType').value;
+  key+='|'+$('#fType').value+'|'+$('#fSort').value;
   if(BUSY.has(key))return;
   if(!KEY()){showTab('ajustes');toast('Cole sua chave do TMDB primeiro');return}
   BUSY.add(key);renderRecs();
@@ -546,7 +552,7 @@ async function discoverMore(key,label,reason,params){
   const p0=NEXTPG[key]||1;NEXTPG[key]=p0+2;
   const prof=profile(),n=Math.max(S.favs.length,1),skip=new Set([...S.favs.map(f=>f.uid),...S.nope,...S.recs.map(m=>m.uid)]),novos=new Map(),jobs=[];
   for(const t of['movie','tv']){let pr=params(t);if(!pr)continue;pr=applyType(pr,t);if(!pr)continue;
-    for(const page of[p0,p0+1])jobs.push(()=>api(`discover/${t}`,{sort_by:'popularity.desc',page,'vote_count.gte':t==='movie'?120:50,'vote_average.gte':6,...pr}).then(d=>(d.results||[]).forEach(x=>{
+    for(const page of[p0,p0+1])jobs.push(()=>api(`discover/${t}`,{sort_by:'popularity.desc',page,'vote_count.gte':t==='movie'?120:50,'vote_average.gte':6,...pr,...discSort(t)}).then(d=>(d.results||[]).forEach(x=>{
       const m=norm(x,t);if(skip.has(m.uid)||novos.has(m.uid))return;
       let aff=0;for(const g of groupsOf(m.genres))aff+=(prof.count[g]||0)/n;
       m.score=aff*2+m.vote/10*1.5+Math.min(m.votes,3000)/3000*.5;m.reason=reason;novos.set(m.uid,m)})));
@@ -588,6 +594,56 @@ function recPass(m){
   if(only&&m.prov!==undefined&&!hasMine(m.prov))return false;
   return true;
 }
+// ---------- ordenação e prêmios (Oscar para filmes, Emmy para séries — dados do Wikidata) ----------
+const AW=store.get('rf_aw',{});let awBusy=false,awFailUntil=0;
+const aw=m=>AW[m.uid]||null;
+function awHTML(m){const a=aw(m);if(!a||!(a[0]||a[1]))return'';const p=m.type==='movie'?'Oscar':'Emmy';
+  return`<div class="meta" style="color:var(--gold)">${a[0]?`🏆 ${a[0]} ${p}${a[0]>1?'s':''}`:''}${a[0]&&a[1]?' · ':''}${a[1]?`🎖️ ${a[1]} indicaç${a[1]>1?'ões':'ão'}`:''}</div>`}
+const dkey=m=>m.date||(m.year?m.year+'-12-31':'');
+const bayes=m=>((m.vote||0)*(m.votes||0)+6.5*250)/((m.votes||0)+250);
+function sortRecs(arr,srt){
+  const a=[...arr],az=(x,y)=>x.title.localeCompare(y.title,'pt-BR');
+  if(srt==='vote')a.sort((x,y)=>bayes(y)-bayes(x));
+  else if(srt==='pop')a.sort((x,y)=>(y.votes||0)-(x.votes||0));
+  else if(srt==='new')a.sort((x,y)=>dkey(y).localeCompare(dkey(x)));
+  else if(srt==='old')a.sort((x,y)=>(dkey(x)||'9999').localeCompare(dkey(y)||'9999'));
+  else if(srt==='oscar')a.sort((x,y)=>((aw(y)||[0])[0]-(aw(x)||[0])[0])||(((aw(y)||[0,0])[1])-((aw(x)||[0,0])[1]))||bayes(y)-bayes(x));
+  else if(srt==='noms')a.sort((x,y)=>(((aw(y)||[0,0])[1]+(aw(y)||[0])[0])-((aw(x)||[0,0])[1]+(aw(x)||[0])[0]))||bayes(y)-bayes(x));
+  else if(srt==='awards')a.sort((x,y)=>((aw(y)||[0,0,0])[2]-(aw(x)||[0,0,0])[2])||bayes(y)-bayes(x));
+  else if(srt==='az')a.sort(az);
+  return a;
+}
+async function awQuery(t,ids){
+  const P=t==='movie'?'P4947':'P4983',A=t==='movie'?'Q19020':'Q123737',V=ids.map(i=>`"${+i}"`).join(' ');
+  const cls=`?x (wdt:P31|wdt:P279)/wdt:P279* wd:${A}.`;
+  const sub=(pred,extra,nm)=>`{SELECT ?id (COUNT(DISTINCT ?x) AS ?${nm}) WHERE{VALUES ?id{${V}} ?i wdt:${P} ?id. OPTIONAL{?i wdt:${pred} ?x. ${extra}}} GROUP BY ?id}`;
+  const q=`SELECT ?id ?w ?n ?t WHERE{${sub('P166',cls,'w')} ${sub('P1411',cls,'n')} ${sub('P166','','t')}}`;
+  const r=await fetch('https://query.wikidata.org/sparql',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded',accept:'application/sparql-results+json'},body:'format=json&query='+encodeURIComponent(q)});
+  if(!r.ok)throw new Error('Wikidata '+r.status);
+  const j=await r.json(),o={};for(const b of j.results.bindings)o[b.id.value]=[+b.w.value,+b.n.value,+b.t.value];return o;
+}
+async function ensureAwards(list){
+  if(awBusy||Date.now()<awFailUntil)return;
+  const need=list.filter(m=>!(m.uid in AW)).slice(0,240);if(!need.length)return;
+  awBusy=true;const st=$('#status'),old=st.textContent;st.textContent='Buscando prêmios (Oscar / Emmy)…';
+  try{
+    for(const t of['movie','tv']){const ids=need.filter(m=>m.type===t).map(m=>m.id);
+      for(let i=0;i<ids.length;i+=80){const ch=ids.slice(i,i+80),r=await awQuery(t,ch);ch.forEach(id=>{AW[t+'-'+id]=r[id]||[0,0,0]})}}
+    try{store.set('rf_aw',AW)}catch{}
+    st.textContent=old;
+  }catch(e){awFailUntil=Date.now()+120000;st.textContent='Não consegui carregar os prêmios agora (Wikidata). Tente de novo em alguns minutos.'}
+  finally{awBusy=false}
+  renderRecs();
+}
+// ao carregar mais, pede ao TMDB na ordem escolhida
+function discSort(t){
+  const s=$('#fSort').value,today=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10),dt=t==='movie'?'primary_release_date':'first_air_date';
+  if(s==='vote')return{sort_by:'vote_average.desc','vote_count.gte':t==='movie'?800:300};
+  if(s==='new')return{sort_by:dt+'.desc',[dt+'.lte']:today,'vote_count.gte':t==='movie'?40:20};
+  if(s==='old')return{sort_by:dt+'.asc','vote_count.gte':t==='movie'?300:100};
+  if(s==='pop'||s==='awards'||s==='oscar'||s==='noms')return{sort_by:'vote_count.desc'};
+  return{};
+}
 function renderRecs(){
   const ft=$('#fType').value,only=$('#onlyMine').checked,srt=$('#fSort').value;
   const present={};S.recs.forEach(m=>groupsOf(m.genres).forEach(k=>present[k]=(present[k]||0)+1));
@@ -601,8 +657,8 @@ function renderRecs(){
   $('#pvChips').innerHTML=(S.recs.length||S.pv.size)?`<button class="chip${S.pv.size?'':' on'}" data-act="pv" data-k="">📺 Todos os streamings</button>`+
     [...pvList,...[...S.pv].filter(k=>!pvs.has(k)).map(k=>PVINFO.get(k))].map(o=>`<button class="chip${S.pv.has(o.k)?' on':''}" data-act="pv" data-k="${esc(o.k)}" data-id="${o.id}" data-name="${esc(o.name)}" data-logo="${esc(o.logo||'')}">${o.logo?`<img src="${IMG}w45${esc(o.logo)}" alt="">`:''}${esc(o.name)}${o.n?` <span class="muted">${o.n}</span>`:''}</button>`).join(''):'';
   let arr=S.recs.filter(recPass);
-  if(srt==='vote')arr=[...arr].sort((a,b)=>b.vote-a.vote);
-  if(srt==='new')arr=[...arr].sort((a,b)=>(b.year||'').localeCompare(a.year||''));
+  arr=sortRecs(arr,srt);
+  if(['oscar','noms','awards'].includes(srt))ensureAwards(arr);
   let msg='Marque o que você gosta e toque em <b>Gerar indicações</b>, ou escolha um gênero acima.';
   if([...BUSY].length)msg='Buscando mais títulos…';
   else
@@ -610,7 +666,9 @@ function renderRecs(){
   $('#recs').innerHTML=(arr.length?arr.map(m=>card(m,{rec:1,prov:1})).join(''):empty(msg))+
     (S.recs.length||S.pv.size||S.grp!=='all'?`<div style="grid-column:1/-1;text-align:center;padding:6px 0 10px"><button class="btn alt" data-act="more" ${[...BUSY].length?'disabled':''}>${[...BUSY].length?'⏳ Buscando…':'➕ Carregar mais indicações'}</button></div>`:'');
 }
-['#fSort','#onlyMine'].forEach(s=>$(s).addEventListener('change',renderRecs));
+$('#onlyMine').addEventListener('change',renderRecs);
+$('#fSort').value=store.get('rf_sort','score');
+$('#fSort').addEventListener('change',()=>{store.set('rf_sort',$('#fSort').value);renderRecs()});
 $('#fType').addEventListener('change',()=>{renderRecs();if(S.recs.length&&$('#fType').value!=='all'&&recVisible()<12)loadMore()});
 $('#favFilter').addEventListener('change',renderFavs);
 
