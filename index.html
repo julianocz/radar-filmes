@@ -172,6 +172,7 @@ a.apk{text-decoration:none;display:inline-flex;align-items:center}
       </select>
       <label><input type="checkbox" id="onlyMine"> Só nos streamings que eu assino</label>
     </div>
+    <div class="chips" id="pvChips"></div>
     <div class="chips" id="grpChips"></div>
     <div class="grid" id="recs"></div>
   </section>
@@ -287,7 +288,7 @@ const groupsOf=ids=>[...new Set((ids||[]).map(i=>G2K[i]).filter(Boolean))];
 
 let S={
   key:store.get('rf_key',''),favs:store.get('rf_favs',[]),list:store.get('rf_list',[]),
-  nope:store.get('rf_nope',[]),myProv:store.get('rf_myprov',[]),recs:store.get('rf_recs',[]),grp:'all'
+  nope:store.get('rf_nope',[]),myProv:store.get('rf_myprov',[]),recs:store.get('rf_recs',[]),grp:'all',pv:new Set(store.get('rf_pvf',[]))
 };
 // migra dados da versão antiga
 try{
@@ -498,13 +499,46 @@ async function exploreGenre(k){
   }catch(e){EXPLORED.delete(k);st('Erro: '+e.message)}
   finally{EXPLORING.delete(k)}
 }
+const PVINFO=new Map(),PVEXPLORED=new Set();
+async function exploreProvider(o){
+  if(PVEXPLORED.has(o.k)||!o.id)return;
+  if(!KEY()){showTab('ajustes');toast('Cole sua chave do TMDB primeiro');return}
+  PVEXPLORED.add(o.k);
+  const st=t=>$('#status').textContent=t;st(`Buscando mais títulos na ${o.name}…`);
+  const prof=profile(),n=Math.max(S.favs.length,1),skip=new Set([...S.favs.map(f=>f.uid),...S.nope,...S.recs.map(m=>m.uid)]),novos=new Map();
+  const tops=prof.top.slice(0,3),jobs=[];
+  for(const t of['movie','tv']){
+    const ids=[...new Set(tops.flatMap(k=>GROUPS[k][t==='movie'?'m':'t']))];
+    for(const page of[1,2])jobs.push(()=>api(`discover/${t}`,{with_watch_providers:o.id,watch_region:'BR',with_watch_monetization_types:'flatrate|free|ads',
+      with_genres:ids.join('|'),sort_by:'popularity.desc',page,'vote_count.gte':t==='movie'?150:60,'vote_average.gte':6}).then(d=>(d.results||[]).forEach(x=>{
+        const m=norm(x,t);if(skip.has(m.uid)||novos.has(m.uid))return;
+        let aff=0;for(const g of groupsOf(m.genres))aff+=(prof.count[g]||0)/n;
+        m.score=aff*2+m.vote/10*1.5+Math.min(m.votes,3000)/3000*.5;m.reason=tops.length?`Na ${o.name} e com a sua cara`:`Destaque na ${o.name}`;novos.set(m.uid,m)})));
+  }
+  try{
+    await pool(jobs,4,j=>j());
+    const add=[...novos.values()].sort((a,b)=>b.score-a.score).slice(0,40);
+    add.forEach(m=>{if(PCACHE.has(m.uid))m.prov=PCACHE.get(m.uid)});
+    S.recs=[...S.recs,...add];renderRecs();
+    let c=0;await pool(add,6,async m=>{try{await getProv(m)}catch{m.prov=null}st(`Verificando streamings… ${++c}/${add.length}`)});
+    store.set('rf_recs',S.recs);renderRecs();
+    st(add.length?`${add.length} títulos da ${o.name} adicionados.`:`Não achei mais títulos na ${o.name}.`);
+  }catch(e){PVEXPLORED.delete(o.k);st('Erro: '+e.message)}
+}
 function renderRecs(){
   const ft=$('#fType').value,only=$('#onlyMine').checked,srt=$('#fSort').value;
   const present={};S.recs.forEach(m=>groupsOf(m.genres).forEach(k=>present[k]=(present[k]||0)+1));
   // todos os gêneros sempre aparecem; os com mais indicações primeiro
   const keys=Object.keys(GROUPS).sort((a,b)=>(present[b]||0)-(present[a]||0));
   $('#grpChips').innerHTML=`<button class="chip${S.grp==='all'?' on':''}" data-act="grp" data-k="all">Todos os gêneros</button>`+keys.map(k=>`<button class="chip${S.grp===k?' on':''}" data-act="grp" data-k="${k}">${esc(GROUPS[k].n)}${present[k]?` <span class="muted">${present[k]}</span>`:''}</button>`).join('');
+  // streamings presentes nas indicações
+  const pvs=new Map();S.recs.forEach(m=>m.prov&&m.prov.flat.forEach(x=>{const k=base(x.name);const o=pvs.get(k)||{k,name:short(x.name).replace(' (c/ anúncios)',''),id:x.id,logo:x.logo,n:0};o.n++;pvs.set(k,o)}));
+  const pvList=[...pvs.values()].sort((a,b)=>b.n-a.n).slice(0,16);
+  [...S.pv].forEach(k=>{if(!pvs.has(k)&&!PVINFO.has(k))S.pv.delete(k)});
+  $('#pvChips').innerHTML=(S.recs.length||S.pv.size)?`<button class="chip${S.pv.size?'':' on'}" data-act="pv" data-k="">📺 Todos os streamings</button>`+
+    [...pvList,...[...S.pv].filter(k=>!pvs.has(k)).map(k=>PVINFO.get(k))].map(o=>`<button class="chip${S.pv.has(o.k)?' on':''}" data-act="pv" data-k="${esc(o.k)}" data-id="${o.id}" data-name="${esc(o.name)}" data-logo="${esc(o.logo||'')}">${o.logo?`<img src="${IMG}w45${esc(o.logo)}" alt="">`:''}${esc(o.name)}${o.n?` <span class="muted">${o.n}</span>`:''}</button>`).join(''):'';
   let arr=S.recs.filter(m=>{
+    if(S.pv.size&&!(m.prov&&m.prov.flat.some(x=>S.pv.has(base(x.name)))))return false;
     if(ft==='movie'&&m.type!=='movie')return false;
     if(ft==='tv'&&m.type!=='tv')return false;
     if(ft==='anim'&&!(m.genres||[]).includes(16))return false;
@@ -604,6 +638,12 @@ document.addEventListener('click',e=>{
   else if(act==='fav')toggleFav(uid);
   else if(act==='list')toggleList(uid);
   else if(act==='gen')genRecs();
+  else if(act==='pv'){
+    const k=b.dataset.k;
+    if(!k)S.pv.clear();else if(S.pv.has(k))S.pv.delete(k);else{S.pv.add(k);const o={k,id:+b.dataset.id,name:b.dataset.name,logo:b.dataset.logo};PVINFO.set(k,o);
+      if(S.recs.filter(m=>m.prov&&m.prov.flat.some(x=>base(x.name)===k)).length<12)exploreProvider(o)}
+    store.set('rf_pvf',[...S.pv]);renderRecs();
+  }
   else if(act==='grp'){S.grp=b.dataset.k;renderRecs();
     if(S.grp!=='all'&&S.recs.filter(m=>groupsOf(m.genres).includes(S.grp)).length<12)exploreGenre(S.grp)}
   else if(act==='nope'){S.nope.push(uid);S.recs=S.recs.filter(m=>m.uid!==uid);save();store.set('rf_recs',S.recs);renderRecs();toast('Ok, não vou indicar mais esse')}
