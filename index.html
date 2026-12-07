@@ -145,6 +145,10 @@ a.apk{text-decoration:none;display:inline-flex;align-items:center}
   <section class="tab" id="tab-gostei">
     <h2>Títulos que você curtiu</h2>
     <div class="panel" id="perfil"></div>
+    <div class="bar">
+      <button class="btn alt" data-act="shareFavs">📤 Compartilhar meus favoritos</button>
+      <button class="btn alt" data-act="copyFavs">📋 Copiar</button>
+    </div>
     <button class="btn big" data-act="gen">✨ Gerar indicações</button>
     <div class="grid" id="favs"></div>
   </section>
@@ -179,6 +183,7 @@ a.apk{text-decoration:none;display:inline-flex;align-items:center}
       <select id="lFilter"><option value="todo">Para assistir</option><option value="done">Já assisti</option><option value="all">Todos</option></select>
       <select id="lProv"><option value="">Qualquer streaming</option></select>
       <button class="btn alt" data-act="refreshList">🔄 Atualizar streamings</button>
+      <button class="btn alt" data-act="shareList">📤 Compartilhar</button>
       <button class="btn alt" data-act="copyList">📋 Copiar lista</button>
       <button class="btn alt" data-act="dlList">⬇️ Baixar .txt</button>
     </div>
@@ -540,7 +545,19 @@ function renderList(){
 function listText(){
   const todo=S.list.filter(m=>!m.watched),done=S.list.filter(m=>m.watched);
   const line=m=>`• ${m.title}${m.year?` (${m.year})`:''} — ${kindOf(m)} — 📺 ${provText(m.prov)}`;
-  return`🎬 MINHA LISTA\n\nPara assistir (${todo.length}):\n${todo.map(line).join('\n')||'—'}`+(done.length?`\n\nJá assisti (${done.length}):\n${done.map(line).join('\n')}`:'');
+  return`🎬 MINHA LISTA\n\n🍿 Vou assistir (${todo.length}):\n${todo.map(line).join('\n')||'—'}`+(done.length?`\n\n✅ Já assisti (${done.length}):\n${done.map(line).join('\n')}`:'')+`\n\nFeito no Radar de Filmes: https://julianocz.github.io/radar-filmes/`;
+}
+function favsText(){
+  const grp={Filmes:[],Séries:[],'Desenhos e animes':[]};
+  for(const f of S.favs){const k=kindOf(f);(k==='Filme'?grp.Filmes:k==='Série'?grp['Séries']:grp['Desenhos e animes']).push(f)}
+  const line=m=>`• ${m.title}${m.year?` (${m.year})`:''}`;
+  const parts=Object.entries(grp).filter(([,a])=>a.length).map(([n,a])=>`${n} (${a.length}):\n${a.map(line).join('\n')}`);
+  const p=profile(),gosto=p.top.slice(0,4).map(k=>GROUPS[k].n).join(', ');
+  return`❤️ O QUE EU CURTI (${S.favs.length})${gosto?`\nMeu gosto: ${gosto}`:''}\n\n${parts.join('\n\n')||'—'}\n\nDescubra o que assistir no Radar de Filmes: https://julianocz.github.io/radar-filmes/`;
+}
+async function shareTxt(t,title){
+  if(navigator.share){try{await navigator.share({title,text:t});return}catch(e){if(e.name==='AbortError')return}}
+  copy(t);
 }
 function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800)}
 async function copy(text){try{await navigator.clipboard.writeText(text)}catch{const t=document.createElement('textarea');t.value=text;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove()}toast('Lista copiada! Cole no WhatsApp ou nas notas.')}
@@ -609,6 +626,9 @@ document.addEventListener('click',e=>{
   else if(act==='share'){if(navigator.share)navigator.share({title:'Radar de Filmes',text:SHARE_TXT,url:SITE}).catch(()=>{});else copyText(SHARE_TXT+'\n'+SITE,'Link copiado! Cole no WhatsApp.')}
   else if(act==='copyLink')copyText(SHARE_TXT+'\n'+SITE,'Link copiado!');
   else if(act==='copyList')copy(listText());
+  else if(act==='shareList'){if(!S.list.length)return toast('Sua lista está vazia');shareTxt(listText(),'Minha lista')}
+  else if(act==='shareFavs'){if(!S.favs.length)return toast('Você ainda não marcou favoritos');shareTxt(favsText(),'Meus favoritos')}
+  else if(act==='copyFavs'){if(!S.favs.length)return toast('Você ainda não marcou favoritos');copy(favsText())}
   else if(act==='dlList')download('minha-lista.txt',listText(),'text/plain;charset=utf-8');
   else if(act==='backup')download('radar-filmes-backup.json',JSON.stringify({favs:S.favs,list:S.list,nope:S.nope,myProv:S.myProv},null,1),'application/json');
 });
