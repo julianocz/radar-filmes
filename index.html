@@ -407,12 +407,42 @@ async function genRecs(){
   }catch(e){st('Erro: '+e.message)}
   finally{btns.forEach(b=>b.disabled=false)}
 }
+// Busca mais títulos de um gênero escolhido (ex.: Guerra), mesmo sem favoritos desse gênero
+const EXPLORED=new Set(),EXPLORING=new Set();
+async function exploreGenre(k){
+  if(EXPLORED.has(k)||!GROUPS[k])return;
+  if(!S.key){showTab('ajustes');toast('Cole sua chave do TMDB primeiro');return}
+  EXPLORED.add(k);EXPLORING.add(k);renderRecs();
+  const st=t=>$('#status').textContent=t;st(`Buscando os melhores de ${GROUPS[k].n}…`);
+  const skip=new Set([...S.favs.map(f=>f.uid),...S.nope,...S.recs.map(m=>m.uid)]),prof=profile(),n=Math.max(S.favs.length,1),novos=new Map();
+  const provIds=S.myProv.length&&$('#onlyMine').checked?S.myProv.map(p=>p.id).join('|'):'';
+  const jobs=[];
+  for(const t of['movie','tv']){
+    const ids=GROUPS[k][t==='movie'?'m':'t'];if(!ids.length)continue;
+    for(const page of[1,2,3])jobs.push(()=>api(`discover/${t}`,{with_genres:ids.join('|'),sort_by:'popularity.desc',page,
+      'vote_count.gte':t==='movie'?200:80,'vote_average.gte':6.3,
+      watch_region:provIds?'BR':'',with_watch_providers:provIds,with_watch_monetization_types:provIds?'flatrate|free|ads':''})
+      .then(d=>(d.results||[]).forEach(x=>{const m=norm(x,t);if(skip.has(m.uid)||novos.has(m.uid))return;
+        let aff=0;for(const g of groupsOf(m.genres))aff+=(prof.count[g]||0)/n;
+        m.score=aff*2+m.vote/10*1.5+Math.min(m.votes,3000)/3000*.5;m.reason=`Destaque em ${GROUPS[k].n}`;novos.set(m.uid,m)})));
+  }
+  try{
+    await pool(jobs,5,j=>j());
+    const add=[...novos.values()].sort((a,b)=>b.score-a.score).slice(0,40);
+    add.forEach(m=>{if(PCACHE.has(m.uid))m.prov=PCACHE.get(m.uid)});
+    S.recs=[...S.recs,...add];EXPLORING.delete(k);renderRecs();
+    let c=0;await pool(add,6,async m=>{try{await getProv(m)}catch{m.prov=null}const el=$(`[data-pv="${m.uid}"]`);if(el)el.innerHTML=provHTML(m.prov);st(`Verificando streamings… ${++c}/${add.length}`)});
+    store.set('rf_recs',S.recs);renderRecs();
+    st(add.length?`${add.length} títulos de ${GROUPS[k].n} adicionados.`:`Não achei mais títulos de ${GROUPS[k].n}.`);
+  }catch(e){EXPLORED.delete(k);st('Erro: '+e.message)}
+  finally{EXPLORING.delete(k)}
+}
 function renderRecs(){
   const ft=$('#fType').value,only=$('#onlyMine').checked,srt=$('#fSort').value;
   const present={};S.recs.forEach(m=>groupsOf(m.genres).forEach(k=>present[k]=(present[k]||0)+1));
-  const keys=Object.keys(present).sort((a,b)=>present[b]-present[a]);
-  if(S.grp!=='all'&&!present[S.grp])S.grp='all';
-  $('#grpChips').innerHTML=S.recs.length?`<button class="chip${S.grp==='all'?' on':''}" data-act="grp" data-k="all">Todos os gêneros</button>`+keys.map(k=>`<button class="chip${S.grp===k?' on':''}" data-act="grp" data-k="${k}">${esc(GROUPS[k].n)} <span class="muted">${present[k]}</span></button>`).join(''):'';
+  // todos os gêneros sempre aparecem; os com mais indicações primeiro
+  const keys=Object.keys(GROUPS).sort((a,b)=>(present[b]||0)-(present[a]||0));
+  $('#grpChips').innerHTML=`<button class="chip${S.grp==='all'?' on':''}" data-act="grp" data-k="all">Todos os gêneros</button>`+keys.map(k=>`<button class="chip${S.grp===k?' on':''}" data-act="grp" data-k="${k}">${esc(GROUPS[k].n)}${present[k]?` <span class="muted">${present[k]}</span>`:''}</button>`).join('');
   let arr=S.recs.filter(m=>{
     if(ft==='movie'&&m.type!=='movie')return false;
     if(ft==='tv'&&m.type!=='tv')return false;
@@ -424,8 +454,10 @@ function renderRecs(){
   });
   if(srt==='vote')arr=[...arr].sort((a,b)=>b.vote-a.vote);
   if(srt==='new')arr=[...arr].sort((a,b)=>(b.year||'').localeCompare(a.year||''));
-  let msg='Marque o que você gosta e toque em <b>Gerar indicações</b>.';
-  if(S.recs.length)msg=only&&!S.myProv.length?'Escolha seus streamings em <b>Ajustes</b> para usar esse filtro.':'Nada com esses filtros. Tente outro gênero ou tipo.';
+  let msg='Marque o que você gosta e toque em <b>Gerar indicações</b>, ou escolha um gênero acima.';
+  if(S.grp!=='all'&&EXPLORING.has(S.grp))msg=`Buscando títulos de ${esc(GROUPS[S.grp].n)}…`;
+  else
+  if(S.recs.length||S.grp!=='all')msg=only&&!S.myProv.length?'Escolha seus streamings em <b>Ajustes</b> para usar esse filtro.':'Nada com esses filtros. Tente outro gênero ou tipo.';
   $('#recs').innerHTML=arr.length?arr.map(m=>card(m,{rec:1,prov:1})).join(''):empty(msg);
 }
 ['#fType','#fSort','#onlyMine'].forEach(s=>$(s).addEventListener('change',renderRecs));
@@ -498,7 +530,8 @@ document.addEventListener('click',e=>{
   else if(act==='fav')toggleFav(uid);
   else if(act==='list')toggleList(uid);
   else if(act==='gen')genRecs();
-  else if(act==='grp'){S.grp=b.dataset.k;renderRecs()}
+  else if(act==='grp'){S.grp=b.dataset.k;renderRecs();
+    if(S.grp!=='all'&&S.recs.filter(m=>groupsOf(m.genres).includes(S.grp)).length<12)exploreGenre(S.grp)}
   else if(act==='nope'){S.nope.push(uid);S.recs=S.recs.filter(m=>m.uid!==uid);save();store.set('rf_recs',S.recs);renderRecs();toast('Ok, não vou indicar mais esse')}
   else if(act==='watched'){const m=S.list.find(x=>x.uid===uid);if(m){m.watched=!m.watched;save();renderList()}}
   else if(act==='rm'){S.list=S.list.filter(x=>x.uid!==uid);save();renderList()}
