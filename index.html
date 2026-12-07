@@ -203,6 +203,15 @@ a.apk{text-decoration:none;display:inline-flex;align-items:center}
       <h2>Sua conta</h2>
       <div class="row"><span id="acctMail" class="hint" style="margin:0;flex:1"></span><button class="btn alt" data-act="logout">Sair</button></div>
     </div>
+    <div class="panel">
+      <h2>📤 Compartilhar o app</h2>
+      <p class="hint">Mande o app para amigos e família. Quem receber abre o link, entra com o Google e espera você aprovar.</p>
+      <div class="row">
+        <button class="btn" data-act="share">📤 Compartilhar</button>
+        <a class="btn alt apk" id="waShare" href="#" target="_blank" rel="noopener">💬 WhatsApp</a>
+        <button class="btn alt" data-act="copyLink">🔗 Copiar link</button>
+      </div>
+    </div>
     <div class="panel" id="apkPanel">
       <h2>📲 App para Android</h2>
       <p class="hint">Baixe e instale o app. Se o Android pedir, permita "instalar apps desconhecidos". Ou abra este site no Chrome e use ⋮ → Instalar app.</p>
@@ -596,11 +605,17 @@ document.addEventListener('click',e=>{
   else if(act==='urecheck')location.reload();
   else if(act==='uset')setUser(b.dataset.id,b.dataset.s);
   else if(act==='udel')delUser(b.dataset.id);
+  else if(act==='share'){if(navigator.share)navigator.share({title:'Radar de Filmes',text:SHARE_TXT,url:SITE}).catch(()=>{});else copyText(SHARE_TXT+'\n'+SITE,'Link copiado! Cole no WhatsApp.')}
+  else if(act==='copyLink')copyText(SHARE_TXT+'\n'+SITE,'Link copiado!');
   else if(act==='copyList')copy(listText());
   else if(act==='dlList')download('minha-lista.txt',listText(),'text/plain;charset=utf-8');
   else if(act==='backup')download('radar-filmes-backup.json',JSON.stringify({favs:S.favs,list:S.list,nope:S.nope,myProv:S.myProv},null,1),'application/json');
 });
 
+const SITE='https://julianocz.github.io/radar-filmes/';
+const SHARE_TXT='🎬 Radar de Filmes: marca o que você curte e ele indica filmes, séries e animes da mesma linha, mostrando em qual streaming está passando. Abre no celular, entra com o Google e instala (no Android tem APK em Ajustes):';
+$('#waShare').href='https://wa.me/?text='+encodeURIComponent(SHARE_TXT+'\n'+SITE);
+async function copyText(t,msg){try{await navigator.clipboard.writeText(t)}catch{const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();document.execCommand('copy');x.remove()}toast(msg)}
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 // ---------- acesso: login Google + aprovação ----------
