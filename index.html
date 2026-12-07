@@ -130,6 +130,7 @@ a.apk{text-decoration:none;display:inline-flex;align-items:center}
 .cmt div{flex:1;background:var(--card2);border-radius:10px;padding:6px 10px;font-size:14px}.cmt b{font-size:12px;display:block}
 .cmt button{background:none;border:0;color:var(--mut);cursor:pointer}
 .rgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rbtn{display:flex;flex-direction:column;gap:2px;text-align:left;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--ink);font:700 15px system-ui;cursor:pointer;min-height:64px}.rbtn small{font:400 12px system-ui;color:var(--mut)}
+.lbl{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mut)}
 .av{width:36px;height:36px;border-radius:50%;background:var(--acc);color:#140804;display:grid;place-items:center;font-weight:800;flex:none}.cmt .av{width:28px;height:28px;font-size:13px}
 .cform{display:flex;gap:6px}.cform input{flex:1;font-size:15px;padding:9px 10px}
 #modal{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.6);display:grid;place-items:end center;padding:0}
@@ -191,25 +192,34 @@ a.apk{text-decoration:none;display:inline-flex;align-items:center}
     <div class="row"><button class="btn big" data-act="gen" id="genBtn">✨ Gerar / atualizar indicações</button></div>
     <div class="status" id="status"></div>
     <div class="bar">
-      <select id="fType">
+      <label class="lbl">Tipo <select id="fType">
         <option value="all">Tudo</option>
         <option value="movie">🎬 Filmes (com atores)</option>
         <option value="tv">📺 Séries (com atores)</option>
         <option value="anim">🎨 Desenhos e animes</option>
         <option value="anime">🎌 Só animes</option>
-      </select>
-      <select id="fSort">
-        <option value="score">✨ Mais a sua cara</option>
-        <option value="vote">⭐ Melhor nota</option>
-        <option value="pop">🔥 Mais populares</option>
+      </select></label>
+      <label class="lbl">Mostrar <select id="fShow">
+        <option value="all">Tudo</option>
         <option value="launch">🎬 Lançamentos (último ano)</option>
-        <option value="new">🆕 Mais novos primeiro</option>
+        <option value="oscar">🏆 Ganharam Oscar / Emmy</option>
+        <option value="noms">🎖️ Indicados ao Oscar / Emmy</option>
+        <option value="awards">🥇 Premiados (qualquer prêmio)</option>
+        <option value="good">⭐ Bem avaliados (nota 7,5+)</option>
+        <option value="classic">📼 Clássicos (antes de 2000)</option>
+      </select></label>
+      <label class="lbl">Ordenar <select id="fSort">
+        <option value="score">✨ Mais a sua cara</option>
+        <option value="new">🆕 Mais novos</option>
         <option value="old">📼 Mais antigos</option>
+        <option value="vote">⭐ Maior nota</option>
+        <option value="low">🔻 Menor nota</option>
+        <option value="pop">🔥 Mais populares</option>
         <option value="oscar">🏆 Mais Oscars / Emmys</option>
-        <option value="noms">🎖️ Mais indicações (Oscar / Emmy)</option>
-        <option value="awards">🥇 Mais prêmios no geral</option>
+        <option value="noms">🎖️ Mais indicações</option>
+        <option value="awards">🥇 Mais prêmios</option>
         <option value="az">🔤 A–Z</option>
-      </select>
+      </select></label>
       <label><input type="checkbox" id="onlyMine"> Só nos streamings que eu assino</label>
     </div>
     <div class="chips" id="pvChips"></div>
@@ -577,7 +587,7 @@ async function genRecs(){
     await pool(S.recs,6,async m=>{try{await getProv(m)}catch{m.prov=null}const el=$(`[data-pv="${m.uid}"]`);if(el)el.innerHTML=provHTML(m.prov);st(`Verificando streamings… ${++k}/${S.recs.length}`)});
     store.set('rf_recs',S.recs);renderRecs();
     st(`${S.recs.length} indicações com base em ${n} favorito${n>1?'s':''}.`);
-    if((S.pv.size||S.grp!=='all'||$('#fType').value!=='all'||$('#fSort').value==='launch')&&recVisible()<12)await loadMore();
+    if((S.pv.size||S.grp!=='all'||$('#fType').value!=='all'||!['all',...AWARD_SHOW].includes($('#fShow').value))&&recVisible()<12)await loadMore();
   }catch(e){st('Erro: '+e.message)}
   finally{btns.forEach(b=>b.disabled=false)}
 }
@@ -589,7 +599,7 @@ function provParams(extraIds){
   return ids.length?{watch_region:'BR',with_watch_providers:ids.join('|'),with_watch_monetization_types:'flatrate|free|ads'}:{};
 }
 async function discoverMore(key,label,reason,params){
-  key+='|'+$('#fType').value+'|'+$('#fSort').value;
+  key+='|'+$('#fType').value+'|'+$('#fSort').value+'|'+$('#fShow').value;
   if(BUSY.has(key))return;
   if(!KEY()){showTab('ajustes');toast('Cole sua chave do TMDB primeiro');return}
   BUSY.add(key);renderRecs();
@@ -633,7 +643,7 @@ function loadMore(){
 const recVisible=()=>S.recs.filter(recPass).length;
 function recPass(m){
   if(isHidden(m.uid))return false;
-  if($('#fSort').value==='launch'){const d=dkey(m);if(!d||d<launchCut()||d>todayISO())return false}
+  if(!showPass(m))return false;
   const ft=$('#fType').value,only=$('#onlyMine').checked;
   if(!typePass(m,ft))return false;
   if(S.grp!=='all'&&!groupsOf(m.genres).includes(S.grp))return false;
@@ -642,7 +652,7 @@ function recPass(m){
   return true;
 }
 // ---------- ordenação e prêmios (Oscar para filmes, Emmy para séries — dados do Wikidata) ----------
-const AW=store.get('rf_aw',{});let awBusy=false,awFailUntil=0;
+const AW=store.get('rf_aw',{}),AWAUTO=new Set();let awBusy=false,awFailUntil=0;
 const aw=m=>AW[m.uid]||null;
 function awHTML(m){const a=aw(m);if(!a||!(a[0]||a[1]))return'';const p=m.type==='movie'?'Oscar':'Emmy';
   return`<div class="meta" style="color:var(--gold)">${a[0]?`🏆 ${a[0]} ${p}${a[0]>1?'s':''}`:''}${a[0]&&a[1]?' · ':''}${a[1]?`🎖️ ${a[1]} indicaç${a[1]>1?'ões':'ão'}`:''}</div>`}
@@ -654,7 +664,8 @@ function sortRecs(arr,srt){
   const a=[...arr],az=(x,y)=>x.title.localeCompare(y.title,'pt-BR');
   if(srt==='vote')a.sort((x,y)=>bayes(y)-bayes(x));
   else if(srt==='pop')a.sort((x,y)=>(y.votes||0)-(x.votes||0));
-  else if(srt==='new'||srt==='launch')a.sort((x,y)=>dkey(y).localeCompare(dkey(x)));
+  else if(srt==='low')a.sort((x,y)=>((x.votes||0)<30)-((y.votes||0)<30)||bayes(x)-bayes(y));
+  else if(srt==='new')a.sort((x,y)=>dkey(y).localeCompare(dkey(x)));
   else if(srt==='old')a.sort((x,y)=>(dkey(x)||'9999').localeCompare(dkey(y)||'9999'));
   else if(srt==='oscar')a.sort((x,y)=>((aw(y)||[0])[0]-(aw(x)||[0])[0])||(((aw(y)||[0,0])[1])-((aw(x)||[0,0])[1]))||bayes(y)-bayes(x));
   else if(srt==='noms')a.sort((x,y)=>(((aw(y)||[0,0])[1]+(aw(y)||[0])[0])-((aw(x)||[0,0])[1]+(aw(x)||[0])[0]))||bayes(y)-bayes(x));
@@ -683,16 +694,36 @@ async function ensureAwards(list){
   }catch(e){awFailUntil=Date.now()+120000;st.textContent='Não consegui carregar os prêmios agora (Wikidata). Tente de novo em alguns minutos.'}
   finally{awBusy=false}
   renderRecs();
+  const sh=$('#fShow').value,k=sh+'|'+$('#fType').value+'|'+[...S.pv].join(',')+'|'+S.grp;
+  if(AWARD_SHOW.includes(sh)&&recVisible()<12&&!AWAUTO.has(k)){AWAUTO.add(k);loadMore()}
 }
 // ao carregar mais, pede ao TMDB na ordem escolhida
+const AWARD_SHOW=['oscar','noms','awards'];
 function discSort(t){
-  const s=$('#fSort').value,today=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10),dt=t==='movie'?'primary_release_date':'first_air_date';
-  if(s==='launch')return{sort_by:'popularity.desc',[dt+'.gte']:launchCut(),[dt+'.lte']:today,'vote_count.gte':5,'vote_average.gte':5};
-  if(s==='vote')return{sort_by:'vote_average.desc','vote_count.gte':t==='movie'?800:300};
-  if(s==='new')return{sort_by:dt+'.desc',[dt+'.lte']:today,'vote_count.gte':t==='movie'?40:20};
-  if(s==='old')return{sort_by:dt+'.asc','vote_count.gte':t==='movie'?300:100};
-  if(s==='pop'||s==='awards'||s==='oscar'||s==='noms')return{sort_by:'vote_count.desc'};
-  return{};
+  const s=$('#fSort').value,sh=$('#fShow').value,today=todayISO(),dt=t==='movie'?'primary_release_date':'first_air_date';
+  const o={};
+  if(s==='vote')Object.assign(o,{sort_by:'vote_average.desc','vote_count.gte':t==='movie'?800:300});
+  else if(s==='low')Object.assign(o,{sort_by:'vote_average.asc','vote_count.gte':t==='movie'?300:100,'vote_average.gte':0});
+  else if(s==='new')Object.assign(o,{sort_by:dt+'.desc',[dt+'.lte']:today,'vote_count.gte':t==='movie'?40:20});
+  else if(s==='old')Object.assign(o,{sort_by:dt+'.asc','vote_count.gte':t==='movie'?300:100});
+  else if(s==='pop'||AWARD_SHOW.includes(s))o.sort_by='vote_count.desc';
+  // o filtro "Mostrar" acrescenta limites
+  if(sh==='launch'){o[dt+'.gte']=launchCut();o[dt+'.lte']=today;o['vote_count.gte']=5;if(!('vote_average.gte' in o))o['vote_average.gte']=5;if(!o.sort_by)o.sort_by='popularity.desc'}
+  else if(sh==='classic'){o[dt+'.lte']='1999-12-31';if(!o.sort_by)o.sort_by='vote_count.desc';if(!o['vote_count.gte'])o['vote_count.gte']=t==='movie'?300:100}
+  else if(sh==='good'){o['vote_average.gte']=7.5;o['vote_count.gte']=Math.max(o['vote_count.gte']||0,t==='movie'?300:100);if(s==='low')o.sort_by='vote_average.asc'}
+  else if(AWARD_SHOW.includes(sh)){if(!o.sort_by||o.sort_by==='popularity.desc')o.sort_by='vote_count.desc';o['vote_count.gte']=Math.max(o['vote_count.gte']||0,t==='movie'?1000:300)}
+  return o;
+}
+function showPass(m){
+  const sh=$('#fShow').value;if(sh==='all')return true;
+  const d=dkey(m),a=aw(m);
+  if(sh==='launch')return!!d&&d>=launchCut()&&d<=todayISO();
+  if(sh==='classic')return!!d&&d<'2000-01-01';
+  if(sh==='good')return(m.vote||0)>=7.5&&(m.votes||0)>=50;
+  if(sh==='oscar')return!!a&&a[0]>0;
+  if(sh==='noms')return!!a&&(a[0]+a[1])>0;
+  if(sh==='awards')return!!a&&a[2]>0;
+  return true;
 }
 function renderRecs(){
   const ft=$('#fType').value,only=$('#onlyMine').checked,srt=$('#fSort').value;
@@ -708,17 +739,19 @@ function renderRecs(){
     [...pvList,...[...S.pv].filter(k=>!pvs.has(k)).map(k=>PVINFO.get(k))].map(o=>`<button class="chip${S.pv.has(o.k)?' on':''}" data-act="pv" data-k="${esc(o.k)}" data-id="${o.id}" data-name="${esc(o.name)}" data-logo="${esc(o.logo||'')}">${o.logo?`<img src="${IMG}w45${esc(o.logo)}" alt="">`:''}${esc(o.name)}${o.n?` <span class="muted">${o.n}</span>`:''}</button>`).join(''):'';
   let arr=S.recs.filter(recPass);
   arr=sortRecs(arr,srt);
-  if(['oscar','noms','awards'].includes(srt))ensureAwards(arr);
+  if(AWARD_SHOW.includes(srt)||AWARD_SHOW.includes($('#fShow').value))ensureAwards(AWARD_SHOW.includes($('#fShow').value)?S.recs.filter(m=>!isHidden(m.uid)):arr);
   let msg='Marque o que você gosta e toque em <b>Gerar indicações</b>, ou escolha um gênero acima.';
   if([...BUSY].length)msg='Buscando mais títulos…';
+  else if(awBusy)msg='Buscando prêmios (Oscar / Emmy)…';
   else
   if(S.recs.length||S.grp!=='all')msg=only&&!S.myProv.length?'Escolha seus streamings em <b>Ajustes</b> para usar esse filtro.':'Nada com esses filtros. Tente outro gênero ou tipo.';
   $('#recs').innerHTML=(arr.length?arr.map(m=>card(m,{rec:1,prov:1})).join(''):empty(msg))+
     (S.recs.length||S.pv.size||S.grp!=='all'?`<div style="grid-column:1/-1;text-align:center;padding:6px 0 10px"><button class="btn alt" data-act="more" ${[...BUSY].length?'disabled':''}>${[...BUSY].length?'⏳ Buscando…':'➕ Carregar mais indicações'}</button></div>`:'');
 }
 $('#onlyMine').addEventListener('change',renderRecs);
-$('#fSort').value=store.get('rf_sort','score');
-$('#fSort').addEventListener('change',()=>{store.set('rf_sort',$('#fSort').value);renderRecs();if($('#fSort').value==='launch'&&recVisible()<12)loadMore()});
+{const ss=store.get('rf_sort','score');$('#fSort').value=[...$('#fSort').options].some(o=>o.value===ss)?ss:'score';if(ss==='launch')store.set('rf_show','launch');$('#fShow').value=store.get('rf_show','all')}
+$('#fSort').addEventListener('change',()=>{store.set('rf_sort',$('#fSort').value);renderRecs()});
+$('#fShow').addEventListener('change',()=>{store.set('rf_show',$('#fShow').value);renderRecs();const sh=$('#fShow').value;if(sh!=='all'&&!AWARD_SHOW.includes(sh)&&recVisible()<12)loadMore()});
 $('#fType').addEventListener('change',()=>{renderRecs();if(S.recs.length&&$('#fType').value!=='all'&&recVisible()<12)loadMore()});
 $('#favFilter').addEventListener('change',renderFavs);
 
