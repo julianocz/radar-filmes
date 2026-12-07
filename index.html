@@ -90,10 +90,29 @@ header{padding-top:env(safe-area-inset-top)}
   #toast{bottom:calc(88px + env(safe-area-inset-bottom))}
   .btn.big{width:100%}
 }
+#gate{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:24px;background:radial-gradient(120% 80% at 50% 0%,#2a1620 0%,var(--bg) 60%)}
+#gate[hidden]{display:none}
+[hidden]{display:none!important}
+body.locked{overflow:hidden}
+.gbox{width:100%;max-width:380px;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:28px 22px;display:flex;flex-direction:column;gap:12px;align-items:center}
+.gbox img.logo{width:84px;height:84px;border-radius:22px}
+.gbox h2{margin:4px 0 0;font-size:21px}.gbox p{margin:0;color:var(--mut);font-size:15px}
+.gbtn{display:inline-flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:48px;border-radius:12px;border:0;background:#fff;color:#1f1f1f;font:600 15px system-ui;cursor:pointer}
+.gbtn svg{width:20px;height:20px}
+.gbox .btn,.gbox a.btn{width:100%;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.gerr{color:#ff9b8a!important;font-size:13px!important}
+.urow{display:flex;gap:12px;align-items:center;padding:12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.urow img{width:40px;height:40px;border-radius:50%;background:var(--card2)}
+.urow .ui{flex:1 1 180px}.urow .ui b{display:block}.urow .ui span{color:var(--mut);font-size:13px;overflow-wrap:anywhere}
+.st{font:700 11px system-ui;padding:3px 8px;border-radius:6px;text-transform:uppercase}
+.st.pending{background:#5a4510;color:var(--gold)}.st.approved{background:#0f3d2a;color:var(--ok)}.st.blocked{background:#4a1520;color:#ff8a9e}
+.urow .ua{display:flex;gap:6px}.urow .ua .b{flex:none;padding:8px 12px}
+a.apk{text-decoration:none;display:inline-flex;align-items:center}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
+<div id="gate"><div class="gbox"><img class="logo" src="icon-192.png" alt=""><p>Carregando…</p></div></div>
 <header>
   <div class="top"><h1>🎬 Radar de <b>Filmes, Séries & Animes</b></h1></div>
   <nav>
@@ -101,6 +120,7 @@ header{padding-top:env(safe-area-inset-top)}
     <button data-act="tab" data-tab="gostei"><span class="ic">❤️</span>Gostei<span class="n" id="nFav">0</span></button>
     <button data-act="tab" data-tab="recs"><span class="ic">✨</span>Indicações</button>
     <button data-act="tab" data-tab="lista"><span class="ic">📋</span>Lista<span class="n" id="nList">0</span></button>
+    <button data-act="tab" data-tab="admin" id="navAdmin" hidden><span class="ic">👥</span>Usuários<span class="n" id="nPend" hidden>0</span></button>
     <button data-act="tab" data-tab="ajustes"><span class="ic">⚙️</span>Ajustes</button>
   </nav>
 </header>
@@ -166,9 +186,30 @@ header{padding-top:env(safe-area-inset-top)}
   </section>
 
   <!-- AJUSTES -->
-  <section class="tab" id="tab-ajustes">
+  <section class="tab" id="tab-admin">
+    <h2>Quem pode usar o app</h2>
+    <p class="hint">Quem entra com o Google aparece aqui como <b>pendente</b>. Só quem você aprovar consegue usar.</p>
+    <div class="bar"><select id="uFilter"><option value="pending">Pendentes</option><option value="approved">Aprovados</option><option value="blocked">Bloqueados</option><option value="all">Todos</option></select></div>
+    <div class="panel" id="users" style="padding:0"></div>
     <div class="panel">
-      <h2>1. Chave do TMDB (grátis)</h2>
+      <h2>Chave do TMDB para todos</h2>
+      <p class="hint">Fica guardada protegida no Firebase: só usuários aprovados conseguem usar. Ninguém precisa criar chave própria.</p>
+      <form class="row" id="fShared"><input type="password" id="sharedKey" placeholder="Chave do TMDB compartilhada" autocomplete="off"><button class="btn" type="submit">Salvar para todos</button></form>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-ajustes">
+    <div class="panel" id="acct" hidden>
+      <h2>Sua conta</h2>
+      <div class="row"><span id="acctMail" class="hint" style="margin:0;flex:1"></span><button class="btn alt" data-act="logout">Sair</button></div>
+    </div>
+    <div class="panel" id="apkPanel">
+      <h2>📲 App para Android</h2>
+      <p class="hint">Baixe e instale o app. Se o Android pedir, permita "instalar apps desconhecidos". Ou abra este site no Chrome e use ⋮ → Instalar app.</p>
+      <a class="btn alt apk" href="radar-filmes.apk" download="Radar de Filmes.apk">📲 Baixar app (APK)</a>
+    </div>
+    <div class="panel">
+      <h2 id="keyTitle">1. Chave do TMDB (grátis)</h2>
       <ol class="steps">
         <li>Crie uma conta em <a href="https://www.themoviedb.org/signup" target="_blank" rel="noopener">themoviedb.org</a>.</li>
         <li>Vá em <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">Configurações → API</a> e peça uma chave (uso pessoal).</li>
@@ -197,6 +238,10 @@ header{padding-top:env(safe-area-inset-top)}
 </div>
 <div id="toast"></div>
 
+<script src="firebase-config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
 {
 const IMG='https://image.tmdb.org/t/p/';
@@ -244,13 +289,14 @@ S.recs.forEach(m=>{ITEMS.set(m.uid,m);if(m.prov!==undefined)PCACHE.set(m.uid,m.p
 
 let tt;function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),1800)}
 
+let SHARED='';const KEY=()=>S.key||SHARED;
 async function api(path,params={}){
-  if(!S.key){showTab('ajustes');toast('Cole sua chave do TMDB primeiro');throw new Error('sem chave')}
+  if(!KEY()){showTab('ajustes');toast('Cole sua chave do TMDB primeiro');throw new Error('sem chave')}
   const u=new URL('https://api.themoviedb.org/3/'+path);
   u.searchParams.set('language','pt-BR');
   for(const[k,v]of Object.entries(params))if(v!==undefined&&v!=='')u.searchParams.set(k,v);
   const h={accept:'application/json'};
-  if(S.key.startsWith('eyJ'))h.Authorization='Bearer '+S.key;else u.searchParams.set('api_key',S.key);
+  const k=KEY();if(k.startsWith('eyJ'))h.Authorization='Bearer '+k;else u.searchParams.set('api_key',k);
   const r=await fetch(u,{headers:h});
   if(r.status===401){toast('Chave do TMDB inválida');throw new Error('chave inválida')}
   if(!r.ok)throw new Error('HTTP '+r.status);
@@ -411,7 +457,7 @@ async function genRecs(){
 const EXPLORED=new Set(),EXPLORING=new Set();
 async function exploreGenre(k){
   if(EXPLORED.has(k)||!GROUPS[k])return;
-  if(!S.key){showTab('ajustes');toast('Cole sua chave do TMDB primeiro');return}
+  if(!KEY()){showTab('ajustes');toast('Cole sua chave do TMDB primeiro');return}
   EXPLORED.add(k);EXPLORING.add(k);renderRecs();
   const st=t=>$('#status').textContent=t;st(`Buscando os melhores de ${GROUPS[k].n}…`);
   const skip=new Set([...S.favs.map(f=>f.uid),...S.nope,...S.recs.map(m=>m.uid)]),prof=profile(),n=Math.max(S.favs.length,1),novos=new Map();
@@ -491,7 +537,7 @@ async function copy(text){try{await navigator.clipboard.writeText(text)}catch{co
 
 // ---------- ajustes ----------
 async function loadProviders(){
-  if(!S.key)return;
+  if(!KEY())return;
   try{
     const [a,b]=await Promise.all([api('watch/providers/movie',{watch_region:'BR'}),api('watch/providers/tv',{watch_region:'BR'})]);
     const map=new Map();
@@ -521,6 +567,7 @@ function showTab(t){
   $$('section.tab').forEach(s=>s.classList.toggle('on',s.id==='tab-'+t));
   if(t==='gostei')renderFavs();if(t==='recs')renderRecs();if(t==='lista')renderList();
   if(t==='ajustes'&&!$('#provPick .chip'))loadProviders();
+  if(t==='admin')renderAdmin();
   window.scrollTo(0,0);
 }
 document.addEventListener('click',e=>{
@@ -544,14 +591,115 @@ document.addEventListener('click',e=>{
     S.list.forEach(m=>PCACHE.delete(m.uid));toast('Atualizando streamings…');
     pool(S.list,5,async m=>{try{m.prov=await getProv(m)}catch{}}).then(()=>{save();renderList();toast('Streamings atualizados')});
   }
+  else if(act==='logout'){if(window.firebase&&firebase.apps.length)firebase.auth().signOut()}
+  else if(act==='glogin')googleLogin();
+  else if(act==='urecheck')location.reload();
+  else if(act==='uset')setUser(b.dataset.id,b.dataset.s);
+  else if(act==='udel')delUser(b.dataset.id);
   else if(act==='copyList')copy(listText());
   else if(act==='dlList')download('minha-lista.txt',listText(),'text/plain;charset=utf-8');
   else if(act==='backup')download('radar-filmes-backup.json',JSON.stringify({favs:S.favs,list:S.list,nope:S.nope,myProv:S.myProv},null,1),'application/json');
 });
 
-syncBtns('');
-if(!S.key)showTab('ajustes');
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+// ---------- acesso: login Google + aprovação ----------
+const gate=$('#gate'),FB=window.RADAR_FIREBASE||{};
+const isApp=matchMedia('(display-mode: standalone)').matches||document.referrer.startsWith('android-app://');
+if(isApp)$('#apkPanel').hidden=true;
+const LOGO='<img class="logo" src="icon-192.png" alt="">';
+const APK=isApp?'':'<a class="btn alt apk" href="radar-filmes.apk" download="Radar de Filmes.apk">📲 Baixar app para Android</a>';
+const GICON='<svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>';
+const gateShow=h=>{gate.innerHTML=`<div class="gbox">${LOGO}${h}</div>`;gate.hidden=false;document.body.classList.add('locked')};
+const gateHide=()=>{gate.hidden=true;document.body.classList.remove('locked')};
+const loginScreen=(err='')=>gateShow(`<h2>Radar de Filmes</h2><p>Indicações de filmes, séries e animes pelo seu gosto, com onde assistir.</p>
+  <button class="gbtn" data-act="glogin">${GICON}Entrar com Google</button>${err?`<p class="gerr">${esc(err)}</p>`:''}${APK}`);
+let started=false;
+function startApp(){
+  gateHide();
+  if(started)return;started=true;
+  $('#keyTitle').textContent=SHARED?'Sua própria chave do TMDB (opcional)':'1. Chave do TMDB (grátis)';
+  syncBtns('');
+  if(!KEY())showTab('ajustes');
+}
+let auth=null,db=null,ME=null,IS_ADMIN=false,unsubMe=null,unsubUsers=null,USERS=[];
+const fbOn=!!(FB.config&&FB.config.apiKey);
+if(!fbOn){startApp()}
+else if(!window.firebase){gateShow('<h2>Sem conexão</h2><p>Não consegui carregar o login. Verifique a internet e tente de novo.</p><button class="btn" data-act="urecheck">Tentar de novo</button>')}
+else{
+  firebase.initializeApp(FB.config);auth=firebase.auth();db=firebase.firestore();
+  const admins=(FB.admins||[]).map(e=>String(e).toLowerCase().trim());
+  auth.getRedirectResult().catch(e=>loginScreen(e.message));
+  auth.onAuthStateChanged(u=>{
+    if(unsubMe){unsubMe();unsubMe=null}
+    if(!u){ME=null;IS_ADMIN=false;started=false;$('#navAdmin').hidden=true;$('#acct').hidden=true;loginScreen();return}
+    ME=u;IS_ADMIN=admins.includes((u.email||'').toLowerCase());
+    gateShow('<p>Verificando seu acesso…</p>');
+    const ref=db.collection('users').doc(u.uid);
+    unsubMe=ref.onSnapshot(async snap=>{
+      if(!snap.exists){
+        try{await ref.set({email:u.email||'',name:u.displayName||'',photo:u.photoURL||'',status:IS_ADMIN?'approved':'pending',createdAt:firebase.firestore.FieldValue.serverTimestamp()})}
+        catch(e){gateShow(`<h2>Erro</h2><p class="gerr">${esc(e.message)}</p><button class="btn alt" data-act="logout">Sair</button>`)}
+        return;
+      }
+      const st=snap.data().status;
+      $('#acct').hidden=false;$('#acctMail').textContent='Conectado como '+(u.email||'');
+      if(st==='approved'||IS_ADMIN){
+        try{const c=await db.collection('config').doc('tmdb').get();SHARED=c.exists?String(c.data().key||''):''}catch{SHARED=''}
+        $('#navAdmin').hidden=!IS_ADMIN;if(IS_ADMIN){$('#sharedKey').value=SHARED;watchUsers()}
+        startApp();
+      }else if(st==='blocked'){
+        started=false;gateShow(`<h2>Acesso não liberado</h2><p>A conta <b>${esc(u.email)}</b> não tem permissão para usar o app.</p><button class="btn alt" data-act="logout">Entrar com outra conta</button>`);
+      }else{
+        started=false;gateShow(`<h2>Aguardando aprovação ⏳</h2><p>Seu pedido foi enviado com a conta <b>${esc(u.email)}</b>. Assim que for aprovado, o app abre sozinho.</p><button class="btn" data-act="urecheck">Verificar de novo</button><button class="btn alt" data-act="logout">Sair</button>`);
+      }
+    },e=>gateShow(`<h2>Erro</h2><p class="gerr">${esc(e.message)}</p><button class="btn alt" data-act="logout">Sair</button>`));
+  });
+}
+async function googleLogin(){
+  const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
+  try{await auth.signInWithPopup(p)}
+  catch(e){
+    if(['auth/popup-blocked','auth/operation-not-supported-in-this-environment','auth/cancelled-popup-request'].includes(e.code)){try{await auth.signInWithRedirect(p)}catch(e2){loginScreen(e2.message)}}
+    else if(e.code!=='auth/popup-closed-by-user')loginScreen(e.message);
+  }
+}
+function watchUsers(){
+  if(unsubUsers||!IS_ADMIN)return;
+  unsubUsers=db.collection('users').onSnapshot(q=>{
+    USERS=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>((b.createdAt&&b.createdAt.seconds)||0)-((a.createdAt&&a.createdAt.seconds)||0));
+    const n=USERS.filter(x=>x.status==='pending').length;$('#nPend').textContent=n;$('#nPend').hidden=!n;
+    if(n&&!$('#tab-admin').classList.contains('on'))toast(`👥 ${n} pedido${n>1?'s':''} de acesso esperando`);
+    renderAdmin();
+  },e=>{$('#users').innerHTML=empty('Erro: '+esc(e.message))});
+}
+const ST={pending:'Pendente',approved:'Aprovado',blocked:'Bloqueado'};
+function renderAdmin(){
+  if(!IS_ADMIN)return;
+  const f=$('#uFilter').value,arr=USERS.filter(x=>f==='all'||x.status===f);
+  $('#users').innerHTML=arr.length?arr.map(x=>{
+    const self=ME&&x.id===ME.uid;
+    const acts=self?'<span class="muted">você</span>':
+      (x.status!=='approved'?`<button class="b on2" data-act="uset" data-s="approved" data-id="${esc(x.id)}">✓ Aprovar</button>`:'')+
+      (x.status!=='blocked'?`<button class="b" data-act="uset" data-s="blocked" data-id="${esc(x.id)}">Bloquear</button>`:'')+
+      `<button class="b" data-act="udel" data-id="${esc(x.id)}" title="Remover da lista">✕</button>`;
+    const when=x.createdAt&&x.createdAt.toDate?x.createdAt.toDate().toLocaleDateString('pt-BR'):'';
+    return`<div class="urow">${x.photo?`<img src="${esc(x.photo)}" alt="" referrerpolicy="no-referrer">`:'<img alt="">'}
+      <div class="ui"><b>${esc(x.name||'Sem nome')}</b><span>${esc(x.email)}${when?' · '+when:''}</span></div>
+      <span class="st ${esc(x.status)}">${ST[x.status]||esc(x.status)}</span><div class="ua">${acts}</div></div>`;
+  }).join(''):empty(f==='pending'?'Nenhum pedido pendente.':'Ninguém aqui.');
+}
+$('#uFilter').addEventListener('change',renderAdmin);
+async function setUser(id,status){try{await db.collection('users').doc(id).update({status});toast(status==='approved'?'✅ Aprovado':'🚫 Bloqueado')}catch(e){toast('Erro: '+e.message)}}
+let delArm='';
+async function delUser(id){
+  if(delArm!==id){delArm=id;toast('Toque no ✕ de novo para remover');setTimeout(()=>{if(delArm===id)delArm=''},3000);return}
+  delArm='';try{await db.collection('users').doc(id).delete();toast('Removido')}catch(e){toast('Erro: '+e.message)}
+}
+$('#fShared').addEventListener('submit',async e=>{
+  e.preventDefault();const k=$('#sharedKey').value.trim();
+  try{await db.collection('config').doc('tmdb').set({key:k});SHARED=k;toast('✅ Chave salva para todos os aprovados');loadProviders()}catch(err){toast('Erro: '+err.message)}
+});
 }
 </script>
 </body>
