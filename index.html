@@ -74,6 +74,7 @@ details{font-size:12px;color:var(--mut)}details summary{cursor:pointer}details p
 .bar label{display:inline-flex;gap:6px;align-items:center;font-size:14px;cursor:pointer}
 .bar input[type=checkbox]{width:20px;height:20px;accent-color:var(--ok)}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(12px);background:#232c3d;color:#fff;border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.5);padding:10px 16px;border-radius:12px;font-weight:600;font-size:14px;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s,transform .2s,visibility .2s;z-index:99;max-width:86vw;text-align:center}
+#toast.show.act{pointer-events:auto}
 #toast.show{opacity:1;visibility:visible;transform:translateX(-50%) translateY(0)}
 ol.steps{padding-left:20px;color:var(--mut);font-size:14px}ol.steps a{color:var(--acc)}
 header{padding-top:env(safe-area-inset-top)}
@@ -128,6 +129,7 @@ a.apk{text-decoration:none;display:inline-flex;align-items:center}
 .cmt{display:flex;gap:8px;align-items:flex-start}.cmt img{width:28px;height:28px}
 .cmt div{flex:1;background:var(--card2);border-radius:10px;padding:6px 10px;font-size:14px}.cmt b{font-size:12px;display:block}
 .cmt button{background:none;border:0;color:var(--mut);cursor:pointer}
+.rgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rbtn{display:flex;flex-direction:column;gap:2px;text-align:left;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--ink);font:700 15px system-ui;cursor:pointer;min-height:64px}.rbtn small{font:400 12px system-ui;color:var(--mut)}
 .av{width:36px;height:36px;border-radius:50%;background:var(--acc);color:#140804;display:grid;place-items:center;font-weight:800;flex:none}.cmt .av{width:28px;height:28px;font-size:13px}
 .cform{display:flex;gap:6px}.cform input{flex:1;font-size:15px;padding:9px 10px}
 #modal{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.6);display:grid;place-items:end center;padding:0}
@@ -218,7 +220,7 @@ a.apk{text-decoration:none;display:inline-flex;align-items:center}
   <section class="tab" id="tab-lista">
     <h2>Minha lista para assistir</h2>
     <div class="bar">
-      <select id="lFilter"><option value="todo">Para assistir</option><option value="done">Já assisti</option><option value="all">Todos</option></select>
+      <select id="lFilter"><option value="todo">🍿 Para assistir</option><option value="maybe">🤷 Talvez</option><option value="done">✅ Já assisti</option><option value="all">Todos</option></select>
       <select id="lProv"><option value="">Qualquer streaming</option></select>
       <button class="btn alt" data-act="refreshList">🔄 Atualizar streamings</button>
       <button class="btn" data-act="groupList">💬 Mandar para os amigos</button>
@@ -249,6 +251,12 @@ a.apk{text-decoration:none;display:inline-flex;align-items:center}
   </section>
 
   <section class="tab" id="tab-ajustes">
+    <div class="panel">
+      <h2>🙈 Escondidos</h2>
+      <p class="hint">Títulos que você marcou e não aparecem mais nas indicações. Toque em ↩ para trazer de volta.</p>
+      <div class="bar"><select id="hidFilter"><option value="bad">👎 Não gostei</option><option value="ok">😐 Achei ok</option><option value="skip">🚫 Sem interesse</option></select><span class="muted" id="hidCount"></span></div>
+      <div id="hidList"></div>
+    </div>
     <div class="panel" id="acct" hidden>
       <h2>Sua conta</h2>
       <div class="row"><span id="acctMail" class="hint" style="margin:0;flex:1"></span><button class="btn alt" data-act="logout">Sair</button></div>
@@ -342,13 +350,22 @@ try{
   if(!S.favs.length&&old.length)S.favs=old.map(f=>({uid:f.type+'-'+f.id,id:f.id,type:f.type,title:f.title,genres:null}));
 }catch{}
 let cloudReady=false,cloudT=null;
-const save=()=>{store.set('rf_key',S.key);store.set('rf_favs',S.favs);store.set('rf_list',S.list);store.set('rf_nope',S.nope);store.set('rf_myprov',S.myProv);queueCloud()};
+// reações: ok (achei ok), bad (não gostei), maybe (talvez), skip (sem interesse)
+const itemLite=x=>({uid:x.uid,id:x.id,type:x.type,title:x.title||'',year:x.year||'',poster:x.poster||'',genres:x.genres||[],lang:x.lang||'',vote:x.vote||0});
+S.reac=store.get('rf_reac',{});
+function migrateNope(arr){for(const u of arr||[]){if(S.reac[u])continue;const m=(S.recs||[]).find(x=>x.uid===u);const[t,id]=u.split('-');S.reac[u]={r:'skip',at:Date.now(),item:m?itemLite(m):{uid:u,id:+id,type:t,title:''}}}}
+if(S.nope.length){migrateNope(S.nope);S.nope=[];try{localStorage.removeItem('rf_nope')}catch{}}
+const MAYBE_MS=30*864e5;
+const isHidden=uid=>{const x=S.reac[uid];return!!x&&(x.r!=='maybe'||x.at>Date.now()-MAYBE_MS)};
+const hiddenUids=()=>Object.keys(S.reac).filter(isHidden);
+const save=()=>{store.set('rf_key',S.key);store.set('rf_favs',S.favs);store.set('rf_list',S.list);store.set('rf_reac',S.reac);store.set('rf_myprov',S.myProv);queueCloud()};
 save();
 
 const ITEMS=new Map(), PCACHE=new Map();
 S.recs.forEach(m=>{ITEMS.set(m.uid,m);if(m.prov!==undefined)PCACHE.set(m.uid,m.prov)});
 
-let tt;function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),1800)}
+let tt,UNDO=null;function toast(msg,undo){const t=$('#toast');UNDO=undo||null;t.innerHTML=esc(msg)+(undo?' <button data-act="undo" style="margin-left:8px;background:none;border:0;color:var(--acc);font:700 14px system-ui;cursor:pointer">Desfazer</button>':'');
+  t.classList.toggle('act',!!undo);t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>{t.classList.remove('show','act');UNDO=null},undo?4500:1800)}
 
 let SHARED='';const KEY=()=>S.key||SHARED;
 async function api(path,params={}){
@@ -416,12 +433,13 @@ function card(m,o={}){
     acts=`<button class="b${m.watched?' on2':''}" data-act="watched" data-uid="${m.uid}">${m.watched?'✓ Já vi':'👁 Marcar visto'}</button><button class="b g" data-act="rm" data-uid="${m.uid}" title="Tirar da lista">✕</button>`;
   }else{
     acts+=`<button class="b${inl?' on2':''}" data-act="list" data-uid="${m.uid}">${inl?'✓ Na lista':'+ Lista'}</button>`;
-    if(o.rec)acts+=`<button class="b g" data-act="nope" data-uid="${m.uid}" title="Não curti, não indicar mais">👎</button>`;
+    if(o.maybe)acts+=`<button class="b g" data-act="unreact" data-uid="${m.uid}" title="Tirar do Talvez">✕</button>`;
+    else if((o.rec||o.search)&&!fav)acts+=`<button class="b g" data-act="more1" data-uid="${m.uid}" title="Mais opções: achei ok, não gostei, talvez, sem interesse" aria-label="Mais opções">⋯</button>`;
   }
   return`<article class="card${o.list&&m.watched?' done':''}">
     <div class="ph">${m.poster?`<img loading="lazy" src="${IMG}w342${esc(m.poster)}" alt="">`:`<div class="noimg">${esc(m.title)}</div>`}
       <span class="tag">${kindOf(m)}</span>${m.vote?`<span class="nota">★ ${m.vote.toFixed(1)}</span>`:''}<button class="pshare" data-act="share1" data-uid="${m.uid}" title="Indicar para os amigos" aria-label="Indicar para os amigos">💬</button></div>
-    <div class="cb"><h3>${esc(m.title)}</h3><div class="meta">${esc(m.year||'—')}${g?' · '+esc(g):''}</div>${awHTML(m)}
+    <div class="cb">${S.reac[m.uid]&&!o.maybe?`<div class="meta">${REACT[S.reac[m.uid].r].i} ${REACT[S.reac[m.uid].r].n}</div>`:''}<h3>${esc(m.title)}</h3><div class="meta">${esc(m.year||'—')}${g?' · '+esc(g):''}</div>${awHTML(m)}
       ${o.rec&&m.reason?`<div class="why">${esc(m.reason)}</div>`:''}
       ${o.prov?`<div data-pv="${m.uid}">${provHTML(m.prov)}</div>`:''}
       ${m.overview?`<details><summary>Sinopse</summary><p>${esc(m.overview)}</p></details>`:''}
@@ -442,15 +460,18 @@ $('#fSearch').addEventListener('submit',async e=>{
   try{
     const d=await api(`search/${type}`,{query:q,include_adult:'false'});
     const arr=(d.results||[]).filter(x=>(x.media_type||type)!=='person').map(x=>norm(x,type)).filter(m=>typePass(m,sel==='multi'?'all':sel));
-    $('#sres').innerHTML=arr.length?arr.map(m=>card(m)).join(''):empty('Nada encontrado. Tente o nome original em inglês.');
+    $('#sres').innerHTML=arr.length?arr.map(m=>card(m,{search:1})).join(''):empty('Nada encontrado. Tente o nome original em inglês.');
   }catch(err){$('#sres').innerHTML=empty('Erro na busca: '+esc(err.message))}
 });
 
 // ---------- favoritos / perfil ----------
 function profile(){
   const count={};for(const f of S.favs)for(const k of groupsOf(f.genres))count[k]=(count[k]||0)+1;
-  return{count,top:Object.keys(count).sort((a,b)=>count[b]-count[a])};
+  const neg={};for(const x of Object.values(S.reac||{})){const w=x.r==='bad'?1:x.r==='skip'?.35:0;if(!w||!x.item)continue;for(const k of groupsOf(x.item.genres))neg[k]=(neg[k]||0)+w}
+  return{count,neg,top:Object.keys(count).sort((a,b)=>count[b]-count[a])};
 }
+// afinidade: gêneros que você curte somam, os que você rejeita tiram
+function affinity(genres,prof,n){let a=0;for(const k of groupsOf(genres)){a+=(prof.count[k]||0)/n;a-=(prof.neg[k]||0)/Math.max(n,5)*2}return a}
 // Filmes/Séries = só com atores; Desenhos e animes = tudo que é animação (filme ou série)
 const isAnim=m=>(m.genres||[]).includes(16);
 function typePass(m,ft){
@@ -467,10 +488,41 @@ function applyType(pr,t,ft){
   if(ft==='anim'||ft==='anime'){const g=S.grp!=='all'?String(pr.with_genres||'').split('|')[0]:'';return{...pr,with_genres:g&&g!=='16'?'16,'+g:'16',...(ft==='anime'?{with_original_language:'ja'}:{})}}
   return pr;
 }
+const REACT={ok:{i:'😐',n:'Achei ok'},bad:{i:'👎',n:'Não gostei'},maybe:{i:'🤷',n:'Talvez'},skip:{i:'🚫',n:'Sem interesse'}};
+function openReact(uid){
+  const m=ITEMS.get(uid);if(!m)return;
+  const B=(r,sub)=>`<button class="rbtn" data-act="react" data-r="${r}" data-uid="${m.uid}"><span>${REACT[r].i} ${REACT[r].n}</span><small>${sub}</small></button>`;
+  $('#modal').innerHTML=`<div class="mbox" role="dialog" aria-label="O que achou?"><div class="mini" style="background:none;padding:0">${m.poster?`<img src="${IMG}w185${esc(m.poster)}" alt="" style="width:54px;height:81px">`:''}<div class="mi"><h4>${esc(m.title)}</h4><span class="meta">${esc(m.year||'')} · ${kindOf(m)}</span></div></div>
+    <p class="hint" style="margin:4px 0 0"><b>Já assistiu?</b></p><div class="rgrid">${B('ok','Some daqui, sem mudar seu gosto')}${B('bad','Some e evita parecidos')}</div>
+    <p class="hint" style="margin:4px 0 0"><b>Ainda não assistiu?</b></p><div class="rgrid">${B('maybe','Guarda na prateleira Talvez')}${B('skip','Some de vez, pesa pouco no gosto')}</div>
+    <button class="btn alt" data-act="mclose">Cancelar</button></div>`;
+  $('#modal').hidden=false;
+}
+function rerenderAll(){const t=$('section.tab.on');if(!t)return;const id=t.id.replace('tab-','');if(id==='recs')renderRecs();else if(id==='lista')renderList();else if(id==='ajustes')renderHidden();else if(id==='gostei')renderFavs()}
+function react(uid,r){
+  const m=ITEMS.get(uid);if(!m)return;const prev=S.reac[uid];
+  S.reac[uid]={r,at:Date.now(),item:itemLite(m)};
+  if((r==='ok'||r==='bad')){const l=S.list.find(x=>x.uid===uid);if(l)l.watched=true}
+  save();closeModal();rerenderAll();
+  toast(`${REACT[r].i} ${REACT[r].n}: ${m.title}`,()=>{if(prev)S.reac[uid]=prev;else delete S.reac[uid];save();rerenderAll();toast('Desfeito')});
+}
+function unreact(uid){const prev=S.reac[uid];if(!prev)return;delete S.reac[uid];save();rerenderAll();toast('Voltou para as indicações',()=>{S.reac[uid]=prev;save();rerenderAll()})}
+function renderHidden(){
+  const f=$('#hidFilter').value,arr=Object.values(S.reac).filter(x=>x.r===f).sort((a,b)=>b.at-a.at);
+  $('#hidCount').textContent=arr.length?`${arr.length} título${arr.length>1?'s':''}`:'';
+  $('#hidList').innerHTML=arr.length?arr.slice(0,200).map(x=>{const m=x.item||{};
+    return`<div class="urow" style="padding:8px 0">${m.poster?`<img src="${IMG}w92${esc(m.poster)}" alt="" style="border-radius:6px;width:34px;height:51px">`:''}<div class="ui"><b>${esc(m.title||'Carregando…')}</b><span>${esc(m.year||'')} ${m.type?'· '+kindOf(m):''}</span></div>
+      <button class="b" data-act="unreact" data-uid="${esc(m.uid||'')}" style="flex:none;padding:8px 12px">↩ Trazer de volta</button></div>`}).join(''):empty('Nada aqui.');
+  // completa títulos antigos sem nome
+  const miss=arr.filter(x=>x.item&&!x.item.title&&x.item.id&&KEY()).slice(0,20);
+  if(miss.length)pool(miss,4,async x=>{const d=await api(`${x.item.type}/${x.item.id}`);x.item=itemLite(norm(d,x.item.type))}).then(()=>{save();renderHidden()});
+}
+$('#hidFilter').addEventListener('change',renderHidden);
 function renderFavs(){
   const p=profile();
   $('#perfil').innerHTML=S.favs.length
-    ?`<b>Seu gosto:</b> ${p.top.length?p.top.slice(0,5).map(k=>`${esc(GROUPS[k].n)} (${p.count[k]})`).join(' · '):'<span class="muted">gera ao criar indicações</span>'}`
+    ?`<b>Seu gosto:</b> ${p.top.length?p.top.slice(0,5).map(k=>`${esc(GROUPS[k].n)} (${p.count[k]})`).join(' · '):'<span class="muted">gera ao criar indicações</span>'}`+
+      (()=>{const ev=Object.keys(p.neg).filter(k=>p.neg[k]>=2).sort((a,b)=>p.neg[b]-p.neg[a]).slice(0,3);return ev.length?`<br><b>Você evita:</b> ${ev.map(k=>esc(GROUPS[k].n)).join(' · ')}`:''})()
     :'Você ainda não marcou nada. Vá em <b>Buscar</b> e marque com ❤️ o que você gostou.';
   const ff=$('#favFilter').value,fl=S.favs.filter(f=>typePass(f,ff));
   $('#favs').innerHTML=fl.length?fl.map(f=>card(ITEMS.get(f.uid)||f)).join(''):(S.favs.length?empty('Nenhum favorito nesse tipo.'):'');
@@ -479,7 +531,7 @@ function renderFavs(){
 function toggleFav(uid){
   const i=S.favs.findIndex(f=>f.uid===uid);
   if(i>-1)S.favs.splice(i,1);
-  else{const m=ITEMS.get(uid);if(!m)return;S.favs.push({uid,id:m.id,type:m.type,title:m.title,year:m.year,poster:m.poster,genres:m.genres,lang:m.lang,vote:m.vote});toast(`❤️ ${m.title} adicionado`)}
+  else{const m=ITEMS.get(uid);if(!m)return;delete S.reac[uid];S.favs.push({uid,id:m.id,type:m.type,title:m.title,year:m.year,poster:m.poster,genres:m.genres,lang:m.lang,vote:m.vote});toast(`❤️ ${m.title} adicionado`)}
   save();syncBtns(uid);if($('#tab-gostei').classList.contains('on'))renderFavs();
 }
 
@@ -492,7 +544,7 @@ async function genRecs(){
     st('Lendo os gêneros dos seus favoritos…');
     await pool(S.favs.filter(f=>!f.genres),5,async f=>{const d=await api(`${f.type}/${f.id}`);f.genres=(d.genres||[]).map(g=>g.id);f.poster=d.poster_path||'';f.lang=d.original_language||''});
     save();
-    const favSet=new Set(S.favs.map(f=>f.uid)),nope=new Set(S.nope),prof=profile(),cand=new Map();
+    const favSet=new Set(S.favs.map(f=>f.uid)),nope=new Set(hiddenUids()),prof=profile(),cand=new Map();
     const add=(raw,type,why,w)=>{
       const m=norm(raw,type);if(m.type!=='movie'&&m.type!=='tv')return;
       if(favSet.has(m.uid)||nope.has(m.uid)||m.votes<15)return;
@@ -517,9 +569,13 @@ async function genRecs(){
     }
     let done=0;
     await pool(jobs,6,async j=>{try{await j()}finally{st(`Procurando indicações… ${++done}/${jobs.length}`)}});
+    // o que é parecido com o que você NÃO gostou perde pontos
+    const bads=Object.values(S.reac).filter(x=>x.r==='bad'&&x.item&&x.item.id).slice(-15);
+    if(bads.length){st('Afastando o que você não curtiu…');
+      await pool(bads,5,async b=>{const d=await api(`${b.item.type}/${b.item.id}/recommendations`);(d.results||[]).forEach(x=>{const c=cand.get((x.media_type||b.item.type)+'-'+x.id);if(c){c.score-=1.6;c.why[`Parecido com ${b.item.title}`]=-99}})})}
     const n=S.favs.length;
     for(const c of cand.values()){
-      let aff=0;for(const k of groupsOf(c.genres))aff+=(prof.count[k]||0)/n;
+      const aff=affinity(c.genres,prof,n);
       c.score+=aff*2+c.vote/10*1.5+Math.min(c.votes,3000)/3000*.5-(c.votes<50?1.5:0);
       c.reason=Object.entries(c.why).sort((a,b)=>b[1]-a[1])[0]?.[0]||'';delete c.why;
     }
@@ -550,11 +606,11 @@ async function discoverMore(key,label,reason,params){
   BUSY.add(key);renderRecs();
   const st=t=>$('#status').textContent=t;st(`Buscando ${label}…`);
   const p0=NEXTPG[key]||1;NEXTPG[key]=p0+2;
-  const prof=profile(),n=Math.max(S.favs.length,1),skip=new Set([...S.favs.map(f=>f.uid),...S.nope,...S.recs.map(m=>m.uid)]),novos=new Map(),jobs=[];
+  const prof=profile(),n=Math.max(S.favs.length,1),skip=new Set([...S.favs.map(f=>f.uid),...hiddenUids(),...S.recs.map(m=>m.uid)]),novos=new Map(),jobs=[];
   for(const t of['movie','tv']){let pr=params(t);if(!pr)continue;pr=applyType(pr,t);if(!pr)continue;
     for(const page of[p0,p0+1])jobs.push(()=>api(`discover/${t}`,{sort_by:'popularity.desc',page,'vote_count.gte':t==='movie'?120:50,'vote_average.gte':6,...pr,...discSort(t)}).then(d=>(d.results||[]).forEach(x=>{
       const m=norm(x,t);if(skip.has(m.uid)||novos.has(m.uid))return;
-      let aff=0;for(const g of groupsOf(m.genres))aff+=(prof.count[g]||0)/n;
+      const aff=affinity(m.genres,prof,n);
       m.score=aff*2+m.vote/10*1.5+Math.min(m.votes,3000)/3000*.5;m.reason=reason;novos.set(m.uid,m)})));
   }
   try{
@@ -587,6 +643,7 @@ function loadMore(){
 }
 const recVisible=()=>S.recs.filter(recPass).length;
 function recPass(m){
+  if(isHidden(m.uid))return false;
   const ft=$('#fType').value,only=$('#onlyMine').checked;
   if(!typePass(m,ft))return false;
   if(S.grp!=='all'&&!groupsOf(m.genres).includes(S.grp))return false;
@@ -677,12 +734,19 @@ async function toggleList(uid){
   const i=S.list.findIndex(x=>x.uid===uid);
   if(i>-1){S.list.splice(i,1);save();syncBtns(uid);return}
   const m=ITEMS.get(uid);if(!m)return;
+  if(S.reac[uid]&&S.reac[uid].r==='maybe')delete S.reac[uid];
   const e={uid,id:m.id,type:m.type,title:m.title,year:m.year,poster:m.poster,genres:m.genres,lang:m.lang,vote:m.vote,overview:m.overview,prov:m.prov,watched:false,added:Date.now()};
   S.list.unshift(e);save();syncBtns(uid);toast(`📋 ${m.title} na sua lista`);
   if(e.prov===undefined){try{e.prov=await getProv(e)}catch{e.prov=null}save()}
 }
 function renderList(){
   const f=$('#lFilter').value,pv=$('#lProv').value;
+  if(f==='maybe'){
+    const mb=Object.values(S.reac).filter(x=>x.r==='maybe'&&x.item).sort((a,b)=>b.at-a.at).map(x=>({...x.item,prov:PCACHE.get(x.item.uid)}));
+    mb.forEach(m=>ITEMS.set(m.uid,m));
+    $('#list').innerHTML=mb.length?`<p class="hint" style="grid-column:1/-1;margin:0">Títulos que você deixou para pensar. Depois de 30 dias eles podem voltar às indicações.</p>`+mb.map(m=>card(m,{maybe:1})).join(''):empty('Nada no Talvez. Use o <b>⋯</b> nas indicações e escolha <b>🤷 Talvez</b>.');
+    syncBtns('');return;
+  }
   const provs=new Set();S.list.forEach(m=>m.prov&&m.prov.flat.forEach(x=>provs.add(short(x.name))));
   $('#lProv').innerHTML='<option value="">Qualquer streaming</option>'+[...provs].sort().map(n=>`<option${n===pv?' selected':''}>${esc(n)}</option>`).join('')+`<option value="__none"${pv==='__none'?' selected':''}>Fora do streaming</option>`;
   const arr=S.list.filter(m=>(f==='all'||(f==='done')===!!m.watched)&&(!pv||(pv==='__none'?!(m.prov&&m.prov.flat.length):m.prov&&m.prov.flat.some(x=>short(x.name)===pv))));
@@ -732,7 +796,7 @@ $('#fKey').addEventListener('submit',async e=>{
 });
 $('#imp').addEventListener('change',async e=>{
   const f=e.target.files[0];if(!f)return;
-  try{const d=JSON.parse(await f.text());['favs','list','nope','myProv'].forEach(k=>{if(Array.isArray(d[k]))S[k]=d[k]});save();toast('Backup importado!');syncBtns('');loadProviders()}
+  try{const d=JSON.parse(await f.text());['favs','list','myProv'].forEach(k=>{if(Array.isArray(d[k]))S[k]=d[k]});if(d.reac&&typeof d.reac==='object')S.reac=d.reac;if(Array.isArray(d.nope))migrateNope(d.nope);save();toast('Backup importado!');syncBtns('');loadProviders()}
   catch{toast('Arquivo de backup inválido')}
   e.target.value='';
 });
@@ -742,7 +806,7 @@ function showTab(t){
   $$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
   $$('section.tab').forEach(s=>s.classList.toggle('on',s.id==='tab-'+t));
   if(t==='gostei')renderFavs();if(t==='recs')renderRecs();if(t==='lista')renderList();
-  if(t==='ajustes'&&!$('#provPick .chip'))loadProviders();
+  if(t==='ajustes'){renderHidden();if(!$('#provPick .chip'))loadProviders()}
   if(t==='admin')renderAdmin();
   if(t==='amigos'){feedSeen();renderFeed()}
   window.scrollTo(0,0);
@@ -764,7 +828,10 @@ document.addEventListener('click',e=>{
   else if(act==='grp'){S.grp=b.dataset.k;renderRecs();
     if(S.grp!=='all'&&recVisible()<12)exploreGenre(S.grp)}
   else if(act==='more')loadMore();
-  else if(act==='nope'){S.nope.push(uid);S.recs=S.recs.filter(m=>m.uid!==uid);save();store.set('rf_recs',S.recs);renderRecs();toast('Ok, não vou indicar mais esse')}
+  else if(act==='more1')openReact(uid);
+  else if(act==='react')react(uid,b.dataset.r);
+  else if(act==='unreact')unreact(uid);
+  else if(act==='undo'){const f=UNDO;UNDO=null;$('#toast').classList.remove('show','act');if(f)f()}
   else if(act==='watched'){const m=S.list.find(x=>x.uid===uid);if(m){m.watched=!m.watched;save();renderList()}}
   else if(act==='rm'){S.list=S.list.filter(x=>x.uid!==uid);save();renderList()}
   else if(act==='pick'){
@@ -798,7 +865,7 @@ document.addEventListener('click',e=>{
   else if(act==='shareFavs'){if(!S.favs.length)return toast('Você ainda não marcou favoritos');shareTxt(favsText(),'Meus favoritos')}
   else if(act==='copyFavs'){if(!S.favs.length)return toast('Você ainda não marcou favoritos');copy(favsText())}
   else if(act==='dlList')download('minha-lista.txt',listText(),'text/plain;charset=utf-8');
-  else if(act==='backup')download('radar-filmes-backup.json',JSON.stringify({favs:S.favs,list:S.list,nope:S.nope,myProv:S.myProv},null,1),'application/json');
+  else if(act==='backup')download('radar-filmes-backup.json',JSON.stringify({favs:S.favs,list:S.list,reac:S.reac,myProv:S.myProv},null,1),'application/json');
 });
 
 const SITE='https://julianocz.github.io/radar-filmes/';
@@ -872,9 +939,9 @@ async function cloudLoad(){
     if(d){
       if(first){ // primeira vez neste aparelho: junta o que tem aqui com o que está na conta
         S.favs=mergeArr(S.favs,d.favs);S.list=mergeArr(S.list,d.list);
-        S.nope=[...new Set([...(d.nope||[]),...S.nope])];S.myProv=mergeArr(S.myProv.map(p=>({...p,uid:'p'+p.id})),(d.myProv||[]).map(p=>({...p,uid:'p'+p.id}))).map(({uid,...p})=>p);
+        S.reac={...(d.reac||{}),...S.reac};migrateNope(d.nope);S.myProv=mergeArr(S.myProv.map(p=>({...p,uid:'p'+p.id})),(d.myProv||[]).map(p=>({...p,uid:'p'+p.id}))).map(({uid,...p})=>p);
       }else{ // já sincronizado: a conta manda
-        S.favs=d.favs||[];S.list=(d.list||[]).map(x=>{const old=S.list.find(y=>y.uid===x.uid);return old&&x.prov===undefined?{...x,prov:old.prov}:x});S.nope=d.nope||[];S.myProv=d.myProv||[];
+        S.favs=d.favs||[];S.list=(d.list||[]).map(x=>{const old=S.list.find(y=>y.uid===x.uid);return old&&x.prov===undefined?{...x,prov:old.prov}:x});S.reac=d.reac||{};migrateNope(d.nope);S.myProv=d.myProv||[];
       }
     }
     store.set(flag,true);cloudReady=true;save();cloudSaveNow();
@@ -885,7 +952,7 @@ async function cloudLoad(){
 function queueCloud(){if(!cloudReady)return;clearTimeout(cloudT);cloudT=setTimeout(cloudSaveNow,1500)}
 async function cloudSaveNow(){
   if(!cloudReady||!ME||!db)return;
-  try{await db.collection('userdata').doc(ME.uid).set({favs:S.favs.map(slimItem),list:S.list.map(slimItem),nope:S.nope.slice(-3000),myProv:S.myProv,updated:firebase.firestore.FieldValue.serverTimestamp()})}
+  try{await db.collection('userdata').doc(ME.uid).set({favs:S.favs.map(slimItem),list:S.list.map(slimItem),reac:S.reac,myProv:S.myProv,updated:firebase.firestore.FieldValue.serverTimestamp()})}
   catch(e){console.warn('sync save',e)}
 }
 async function googleLogin(){
