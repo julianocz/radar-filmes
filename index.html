@@ -108,6 +108,33 @@ body.locked{overflow:hidden}
 .st.pending{background:#5a4510;color:var(--gold)}.st.approved{background:#0f3d2a;color:var(--ok)}.st.blocked{background:#4a1520;color:#ff8a9e}
 .urow .ua{display:flex;gap:6px}.urow .ua .b{flex:none;padding:8px 12px}
 a.apk{text-decoration:none;display:inline-flex;align-items:center}
+/* mural Amigos */
+.pshare{position:absolute;right:7px;bottom:7px;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.15);background:rgba(0,0,0,.72);font-size:19px;cursor:pointer;display:grid;place-items:center}
+.feed{display:flex;flex-direction:column;gap:12px;max-width:680px;margin:12px 0}
+.post{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.phead{display:flex;gap:10px;align-items:center}.phead img,.cmt img{width:36px;height:36px;border-radius:50%;background:var(--card2);flex:none}
+.phead div{flex:1}.phead b{display:block;font-size:14px}.phead span{font-size:12px;color:var(--mut)}
+.ptext{margin:0;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
+.mini{display:flex;gap:10px;background:var(--card2);border-radius:10px;padding:8px}
+.mini img,.mini .noimg2{width:74px;height:111px;border-radius:7px;object-fit:cover;flex:none;background:#060910}
+.mini .mi{display:flex;flex-direction:column;gap:5px;flex:1}.mini h4{margin:0;font-size:15px}.mini .acts{margin-top:auto}
+.strip{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scroll-snap-type:x mandatory}
+.strip .si{flex:none;width:92px;scroll-snap-align:start;display:flex;flex-direction:column;gap:4px;font-size:11px}
+.strip img,.strip .noimg2{width:92px;height:138px;border-radius:7px;object-fit:cover;background:#060910}
+.strip .b{padding:6px 2px;min-height:32px;font-size:11px}
+.noimg2{display:grid;place-items:center;text-align:center;font-size:11px;color:var(--mut);padding:4px}
+.pfoot{display:flex;gap:6px}.pfoot .b{flex:none;padding:8px 12px}
+.cmts{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:10px}
+.cmt{display:flex;gap:8px;align-items:flex-start}.cmt img{width:28px;height:28px}
+.cmt div{flex:1;background:var(--card2);border-radius:10px;padding:6px 10px;font-size:14px}.cmt b{font-size:12px;display:block}
+.cmt button{background:none;border:0;color:var(--mut);cursor:pointer}
+.av{width:36px;height:36px;border-radius:50%;background:var(--acc);color:#140804;display:grid;place-items:center;font-weight:800;flex:none}.cmt .av{width:28px;height:28px;font-size:13px}
+.cform{display:flex;gap:6px}.cform input{flex:1;font-size:15px;padding:9px 10px}
+#modal{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.6);display:grid;place-items:end center;padding:0}
+.mbox{width:100%;max-width:560px;background:var(--card);border:1px solid var(--line);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;max-height:90vh;overflow:auto}
+@media(min-width:700px){#modal{place-items:center}.mbox{border-radius:18px}}
+.mbox h3{margin:0;font-size:17px}.mbox textarea{font:16px system-ui;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--ink);min-height:90px;resize:vertical}
+@media(max-width:700px){nav button{font-size:10px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -120,6 +147,7 @@ a.apk{text-decoration:none;display:inline-flex;align-items:center}
     <button data-act="tab" data-tab="gostei"><span class="ic">❤️</span>Gostei<span class="n" id="nFav">0</span></button>
     <button data-act="tab" data-tab="recs"><span class="ic">✨</span>Indicações</button>
     <button data-act="tab" data-tab="lista"><span class="ic">📋</span>Lista<span class="n" id="nList">0</span></button>
+    <button data-act="tab" data-tab="amigos"><span class="ic">💬</span>Amigos<span class="n" id="nFeed" hidden>0</span></button>
     <button data-act="tab" data-tab="admin" id="navAdmin" hidden><span class="ic">👥</span>Usuários<span class="n" id="nPend" hidden>0</span></button>
     <button data-act="tab" data-tab="ajustes"><span class="ic">⚙️</span>Ajustes</button>
   </nav>
@@ -146,6 +174,7 @@ a.apk{text-decoration:none;display:inline-flex;align-items:center}
     <h2>Títulos que você curtiu</h2>
     <div class="panel" id="perfil"></div>
     <div class="bar">
+      <button class="btn" data-act="groupFavs">💬 Mandar para os amigos</button>
       <button class="btn alt" data-act="shareFavs">📤 Compartilhar meus favoritos</button>
       <button class="btn alt" data-act="copyFavs">📋 Copiar</button>
     </div>
@@ -184,6 +213,7 @@ a.apk{text-decoration:none;display:inline-flex;align-items:center}
       <select id="lFilter"><option value="todo">Para assistir</option><option value="done">Já assisti</option><option value="all">Todos</option></select>
       <select id="lProv"><option value="">Qualquer streaming</option></select>
       <button class="btn alt" data-act="refreshList">🔄 Atualizar streamings</button>
+      <button class="btn" data-act="groupList">💬 Mandar para os amigos</button>
       <button class="btn alt" data-act="shareList">📤 Compartilhar</button>
       <button class="btn alt" data-act="copyList">📋 Copiar lista</button>
       <button class="btn alt" data-act="dlList">⬇️ Baixar .txt</button>
@@ -192,6 +222,12 @@ a.apk{text-decoration:none;display:inline-flex;align-items:center}
   </section>
 
   <!-- AJUSTES -->
+  <section class="tab" id="tab-amigos">
+    <h2>💬 Entre amigos</h2>
+    <p class="hint">Indicações da galera do app. Para indicar, toque no <b>💬</b> em cima do pôster de qualquer filme, série ou anime, ou mande sua lista inteira pelas abas Gostei e Lista.</p>
+    <div class="feed" id="feed"></div>
+  </section>
+
   <section class="tab" id="tab-admin">
     <h2>Quem pode usar o app</h2>
     <p class="hint">Quem entra com o Google aparece aqui como <b>pendente</b>. Só quem você aprovar consegue usar.</p>
@@ -252,6 +288,7 @@ a.apk{text-decoration:none;display:inline-flex;align-items:center}
   </section>
 </div>
 <div id="toast"></div>
+<div id="modal" hidden></div>
 
 <script src="firebase-config.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -375,7 +412,7 @@ function card(m,o={}){
   }
   return`<article class="card${o.list&&m.watched?' done':''}">
     <div class="ph">${m.poster?`<img loading="lazy" src="${IMG}w342${esc(m.poster)}" alt="">`:`<div class="noimg">${esc(m.title)}</div>`}
-      <span class="tag">${kindOf(m)}</span>${m.vote?`<span class="nota">★ ${m.vote.toFixed(1)}</span>`:''}</div>
+      <span class="tag">${kindOf(m)}</span>${m.vote?`<span class="nota">★ ${m.vote.toFixed(1)}</span>`:''}<button class="pshare" data-act="share1" data-uid="${m.uid}" title="Indicar para os amigos" aria-label="Indicar para os amigos">💬</button></div>
     <div class="cb"><h3>${esc(m.title)}</h3><div class="meta">${esc(m.year||'—')}${g?' · '+esc(g):''}</div>
       ${o.rec&&m.reason?`<div class="why">${esc(m.reason)}</div>`:''}
       ${o.prov?`<div data-pv="${m.uid}">${provHTML(m.prov)}</div>`:''}
@@ -629,6 +666,7 @@ function showTab(t){
   if(t==='gostei')renderFavs();if(t==='recs')renderRecs();if(t==='lista')renderList();
   if(t==='ajustes'&&!$('#provPick .chip'))loadProviders();
   if(t==='admin')renderAdmin();
+  if(t==='amigos'){feedSeen();renderFeed()}
   window.scrollTo(0,0);
 }
 document.addEventListener('click',e=>{
@@ -667,6 +705,16 @@ document.addEventListener('click',e=>{
   else if(act==='udel')delUser(b.dataset.id);
   else if(act==='share'){if(navigator.share)navigator.share({title:'Radar de Filmes',text:SHARE_TXT,url:SITE}).catch(()=>{});else copyText(SHARE_TXT+'\n'+SITE,'Link copiado! Cole no WhatsApp.')}
   else if(act==='copyLink')copyText(SHARE_TXT+'\n'+SITE,'Link copiado!');
+  else if(act==='share1'){const m=ITEMS.get(uid);if(m)openShare({type:'item',item:m})}
+  else if(act==='groupFavs'){if(!S.favs.length)return toast('Você ainda não marcou favoritos');openShare({type:'list',kind:'favs'})}
+  else if(act==='groupList'){if(!S.list.filter(x=>!x.watched).length)return toast('Sua lista está vazia');openShare({type:'list',kind:'watch'})}
+  else if(act==='qtxt'){const ta=$('#mtext');ta.value=(ta.value?ta.value.trim()+' ':'')+b.dataset.t;ta.focus()}
+  else if(act==='mclose')closeModal();
+  else if(act==='pubpost')publishPost(b);
+  else if(act==='plike')toggleLike(b.dataset.id);
+  else if(act==='pcom')toggleComments(b.dataset.id);
+  else if(act==='pdel')delPost(b.dataset.id);
+  else if(act==='cdel')delComment(b.dataset.id,b.dataset.c);
   else if(act==='copyList')copy(listText());
   else if(act==='shareList'){if(!S.list.length)return toast('Sua lista está vazia');shareTxt(listText(),'Minha lista')}
   else if(act==='shareFavs'){if(!S.favs.length)return toast('Você ainda não marcou favoritos');shareTxt(favsText(),'Meus favoritos')}
@@ -710,7 +758,7 @@ else{
   auth.getRedirectResult().catch(e=>loginScreen(e.message));
   auth.onAuthStateChanged(u=>{
     if(unsubMe){unsubMe();unsubMe=null}
-    if(!u){ME=null;IS_ADMIN=false;started=false;cloudReady=false;$('#navAdmin').hidden=true;$('#acct').hidden=true;loginScreen();return}
+    if(!u){ME=null;IS_ADMIN=false;started=false;cloudReady=false;if(unsubPosts){unsubPosts();unsubPosts=null}$('#navAdmin').hidden=true;$('#acct').hidden=true;loginScreen();return}
     ME=u;IS_ADMIN=admins.includes((u.email||'').toLowerCase());
     gateShow('<p>Verificando seu acesso…</p>');
     const ref=db.collection('users').doc(u.uid);
@@ -725,7 +773,7 @@ else{
       if(st==='approved'||IS_ADMIN){
         try{const c=await db.collection('config').doc('tmdb').get();SHARED=c.exists?String(c.data().key||''):''}catch{SHARED=''}
         $('#navAdmin').hidden=!IS_ADMIN;if(IS_ADMIN){$('#sharedKey').value=SHARED;watchUsers()}
-        startApp();cloudLoad();
+        startApp();cloudLoad();watchPosts();
       }else if(st==='blocked'){
         started=false;gateShow(`<h2>Acesso não liberado</h2><p>A conta <b>${esc(u.email)}</b> não tem permissão para usar o app.</p><button class="btn alt" data-act="logout">Entrar com outra conta</button>`);
       }else{
@@ -801,6 +849,105 @@ let delArm='';
 async function delUser(id){
   if(delArm!==id){delArm=id;toast('Toque no ✕ de novo para remover');setTimeout(()=>{if(delArm===id)delArm=''},3000);return}
   delArm='';try{await db.collection('users').doc(id).delete();toast('Removido')}catch(e){toast('Erro: '+e.message)}
+}
+// ---------- mural Amigos ----------
+let POSTS=[],unsubPosts=null,SHARE=null;const OPENC=new Set(),CMTS={},unsubC={};
+const postItem=x=>({uid:x.uid,id:x.id,type:x.type,title:x.title||'',year:x.year||'',poster:x.poster||'',genres:x.genres||[],lang:x.lang||'',vote:x.vote||0});
+const ago=ts=>{if(!ts||!ts.toDate)return'agora';const s=(Date.now()-ts.toDate())/1000;if(s<60)return'agora';if(s<3600)return`${Math.floor(s/60)} min`;if(s<86400)return`${Math.floor(s/3600)} h`;if(s<604800)return`${Math.floor(s/86400)} d`;return ts.toDate().toLocaleDateString('pt-BR')};
+const avatar=(src,name)=>src?`<img src="${esc(src)}" alt="" referrerpolicy="no-referrer">`:`<span class="av">${esc((name||'?')[0].toUpperCase())}</span>`;
+function needLogin(){if(!fbOn||!ME){toast('Entre com sua conta Google para falar com os amigos');return true}return false}
+function closeModal(){$('#modal').hidden=true;$('#modal').innerHTML='';SHARE=null}
+function openShare(sh){
+  if(needLogin())return;SHARE=sh;
+  let prev='';
+  if(sh.type==='item'){const m=sh.item;prev=`<div class="mini">${m.poster?`<img src="${IMG}w185${esc(m.poster)}" alt="">`:`<div class="noimg2">${esc(m.title)}</div>`}<div class="mi"><h4>${esc(m.title)}</h4><span class="meta">${esc(m.year||'')} · ${kindOf(m)}</span></div></div>`}
+  else{const arr=sh.kind==='favs'?S.favs:S.list.filter(x=>!x.watched);prev=`<p class="hint" style="margin:0">${sh.kind==='favs'?'❤️ Seus favoritos':'🍿 Sua lista Vou assistir'}: ${arr.length} títulos${arr.length>40?' (vão os 40 mais recentes)':''}.</p>`}
+  const quick=sh.type==='item'?['Gostei muito! 😍','Vale muito a pena 👍','Assista! 🔥','Melhor série que vi 🏆','Final surpreendente 🤯','Achei fraco 😕']:['Minhas dicas pra vocês 👇','O que acham dessa lista?','Me indiquem parecidos!'];
+  $('#modal').innerHTML=`<div class="mbox" role="dialog" aria-label="Indicar para os amigos"><h3>💬 Indicar para os amigos</h3>${prev}
+    <div class="chips" style="margin:0">${quick.map(q=>`<button class="chip" data-act="qtxt" data-t="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+    <textarea id="mtext" maxlength="1000" placeholder="${sh.type==='item'?'O que você achou? Ex.: essa série eu gostei, bem legal!':'Escreva algo sobre a lista (opcional)'}"></textarea>
+    <div class="row"><button class="btn" data-act="pubpost" style="flex:1">Publicar para os amigos</button><button class="btn alt" data-act="mclose">Cancelar</button></div></div>`;
+  $('#modal').hidden=false;setTimeout(()=>$('#mtext').focus(),50);
+}
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+async function publishPost(btn){
+  if(!SHARE||needLogin())return;const text=$('#mtext').value.trim();
+  if(SHARE.type==='item'&&!text){toast('Escreva o que você achou 🙂');return}
+  btn.disabled=true;
+  const doc={authorUid:ME.uid,authorName:ME.displayName||ME.email.split('@')[0],authorPhoto:ME.photoURL||'',text,type:SHARE.type,
+    createdAt:firebase.firestore.FieldValue.serverTimestamp(),likes:{},commentCount:0};
+  if(SHARE.type==='item')doc.item=postItem(SHARE.item);
+  else{const arr=SHARE.kind==='favs'?S.favs:S.list.filter(x=>!x.watched);doc.kind=SHARE.kind;doc.items=arr.slice(-40).reverse().map(postItem)}
+  try{await db.collection('posts').add(doc);closeModal();toast('✅ Publicado para os amigos');showTab('amigos')}
+  catch(e){btn.disabled=false;toast('Erro: '+e.message)}
+}
+function watchPosts(){
+  if(unsubPosts||!db)return;
+  unsubPosts=db.collection('posts').orderBy('createdAt','desc').limit(60).onSnapshot(q=>{
+    POSTS=q.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'})}));feedBadge();
+    if($('#tab-amigos').classList.contains('on')){feedSeen();renderFeed()}
+  },e=>{$('#feed').innerHTML=empty('Erro: '+esc(e.message))});
+}
+function feedBadge(){
+  const seen=store.get('rf_feedseen',0),n=POSTS.filter(p=>p.authorUid!==(ME&&ME.uid)&&p.createdAt&&p.createdAt.toMillis&&p.createdAt.toMillis()>seen).length;
+  $('#nFeed').textContent=n;$('#nFeed').hidden=!n;
+}
+function feedSeen(){store.set('rf_feedseen',Date.now());$('#nFeed').hidden=true}
+function miniItem(m){
+  m={...m,prov:PCACHE.has(m.uid)?PCACHE.get(m.uid):undefined};if(!ITEMS.has(m.uid))ITEMS.set(m.uid,m);
+  const fav=isFav(m.uid),inl=inList(m.uid),g=groupsOf(m.genres).slice(0,2).map(k=>GROUPS[k].n).join(' · ');
+  return`<div class="mini">${m.poster?`<img loading="lazy" src="${IMG}w185${esc(m.poster)}" alt="">`:`<div class="noimg2">${esc(m.title)}</div>`}
+    <div class="mi"><h4>${esc(m.title)}</h4><span class="meta">${esc(m.year||'')} · ${kindOf(m)}${g?' · '+esc(g):''}${m.vote?` · ★ ${(+m.vote).toFixed(1)}`:''}</span>
+    <div data-fpv="${m.uid}">${provHTML(m.prov)}</div>
+    <div class="acts"><button class="b fav${fav?' on':''}" data-act="fav" data-uid="${m.uid}">${fav?'❤️ Gostei':'🤍 Gostei'}</button><button class="b${inl?' on2':''}" data-act="list" data-uid="${m.uid}">${inl?'✓ Na lista':'+ Lista'}</button></div></div></div>`;
+}
+function stripItems(items){
+  return`<div class="strip">${items.map(m=>{if(!ITEMS.has(m.uid))ITEMS.set(m.uid,{...m});const inl=inList(m.uid);
+    return`<div class="si">${m.poster?`<img loading="lazy" src="${IMG}w185${esc(m.poster)}" alt="">`:`<div class="noimg2">${esc(m.title)}</div>`}<span>${esc(m.title)}</span>
+      <button class="b${inl?' on2':''}" data-act="list" data-uid="${m.uid}">${inl?'✓ Lista':'+ Lista'}</button></div>`}).join('')}</div>`;
+}
+function renderFeed(){
+  if(!fbOn||!ME){$('#feed').innerHTML=empty('Entre com sua conta Google para ver as indicações dos amigos.');return}
+  if(!POSTS.length){$('#feed').innerHTML=empty('Ninguém indicou nada ainda. Seja o primeiro: toque no 💬 em cima de um pôster!');return}
+  $('#feed').innerHTML=POSTS.map(p=>{
+    const likes=Object.keys(p.likes||{}),liked=ME&&likes.includes(ME.uid),mine=ME&&p.authorUid===ME.uid;
+    const head=p.type==='item'?'indicou':p.kind==='favs'?`compartilhou os favoritos (${(p.items||[]).length})`:`compartilhou a lista Vou assistir (${(p.items||[]).length})`;
+    const cm=OPENC.has(p.id)?`<div class="cmts">${(CMTS[p.id]||[]).map(c=>`<div class="cmt">${avatar(c.authorPhoto,c.authorName)}<div><b>${esc(c.authorName)} · <span class="muted">${ago(c.createdAt)}</span></b>${esc(c.text)}</div>${(ME&&(c.authorUid===ME.uid||IS_ADMIN))?`<button data-act="cdel" data-id="${esc(p.id)}" data-c="${esc(c.id)}" title="Apagar">✕</button>`:''}</div>`).join('')}
+      <form class="cform" data-id="${esc(p.id)}"><input maxlength="500" placeholder="Responder…" aria-label="Comentário"><button class="btn" type="submit">Enviar</button></form></div>`:'';
+    return`<article class="post"><div class="phead">${avatar(p.authorPhoto,p.authorName)}<div><b>${esc(p.authorName)} <span style="font-weight:400">${head}</span></b><span>${ago(p.createdAt)}</span></div>
+      ${(mine||IS_ADMIN)?`<button class="b g" data-act="pdel" data-id="${esc(p.id)}" title="Apagar">🗑</button>`:''}</div>
+      ${p.text?`<p class="ptext">${esc(p.text)}</p>`:''}
+      ${p.type==='item'&&p.item?miniItem(p.item):stripItems(p.items||[])}
+      <div class="pfoot"><button class="b${liked?' on':''}" data-act="plike" data-id="${esc(p.id)}">👍 ${likes.length||''}</button><button class="b" data-act="pcom" data-id="${esc(p.id)}">💬 ${p.commentCount||0}</button></div>${cm}</article>`;
+  }).join('');
+  // onde assistir dos itens indicados
+  const need=POSTS.filter(p=>p.type==='item'&&p.item&&!PCACHE.has(p.item.uid)).map(p=>ITEMS.get(p.item.uid)).filter(Boolean);
+  pool(need,4,async m=>{try{await getProv(m)}catch{m.prov=null;PCACHE.set(m.uid,null)}$$(`[data-fpv="${m.uid}"]`).forEach(el=>el.innerHTML=provHTML(m.prov))});
+}
+async function toggleLike(id){
+  if(needLogin())return;const p=POSTS.find(x=>x.id===id);if(!p)return;const on=p.likes&&p.likes[ME.uid];
+  try{await db.collection('posts').doc(id).update({['likes.'+ME.uid]:on?firebase.firestore.FieldValue.delete():true})}catch(e){toast('Erro: '+e.message)}
+}
+function toggleComments(id){
+  if(OPENC.has(id)){OPENC.delete(id);if(unsubC[id]){unsubC[id]();delete unsubC[id]}renderFeed();return}
+  OPENC.add(id);renderFeed();
+  unsubC[id]=db.collection('posts').doc(id).collection('comments').orderBy('createdAt').onSnapshot(q=>{CMTS[id]=q.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'})}));renderFeed();});
+}
+document.addEventListener('submit',async e=>{
+  const f=e.target.closest('.cform');if(!f)return;e.preventDefault();if(needLogin())return;
+  const inp=f.querySelector('input'),text=inp.value.trim();if(!text)return;const id=f.dataset.id;
+  const pr=db.collection('posts').doc(id),b=db.batch();
+  b.set(pr.collection('comments').doc(),{authorUid:ME.uid,authorName:ME.displayName||ME.email.split('@')[0],authorPhoto:ME.photoURL||'',text,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+  b.update(pr,{commentCount:firebase.firestore.FieldValue.increment(1)});
+  inp.value='';try{await b.commit()}catch(err){inp.value=text;toast('Erro: '+err.message)}
+});
+let pdelArm='';
+async function delPost(id){
+  if(pdelArm!==id){pdelArm=id;toast('Toque no 🗑 de novo para apagar');setTimeout(()=>{if(pdelArm===id)pdelArm=''},3000);return}
+  pdelArm='';try{await db.collection('posts').doc(id).delete();toast('Apagado')}catch(e){toast('Erro: '+e.message)}
+}
+async function delComment(pid,cid){
+  try{const pr=db.collection('posts').doc(pid),b=db.batch();b.delete(pr.collection('comments').doc(cid));b.update(pr,{commentCount:firebase.firestore.FieldValue.increment(-1)});await b.commit()}catch(e){toast('Erro: '+e.message)}
 }
 $('#fShared').addEventListener('submit',async e=>{
   e.preventDefault();const k=$('#sharedKey').value.trim();
