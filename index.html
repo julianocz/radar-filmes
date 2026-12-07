@@ -160,9 +160,10 @@ a.apk{text-decoration:none;display:inline-flex;align-items:center}
     <form class="row" id="fSearch">
       <input type="text" id="q" placeholder="Ex.: Invocação do Mal, The Office, Naruto…" autocomplete="off">
       <select id="qtype">
-        <option value="multi">Filmes e séries</option>
-        <option value="movie">Só filmes</option>
-        <option value="tv">Só séries / desenhos / animes</option>
+        <option value="multi">Tudo</option>
+        <option value="movie">🎬 Filmes (com atores)</option>
+        <option value="tv">📺 Séries (com atores)</option>
+        <option value="anim">🎨 Desenhos e animes</option>
       </select>
       <button class="btn" type="submit">Buscar</button>
     </form>
@@ -179,6 +180,7 @@ a.apk{text-decoration:none;display:inline-flex;align-items:center}
       <button class="btn alt" data-act="copyFavs">📋 Copiar</button>
     </div>
     <button class="btn big" data-act="gen">✨ Gerar indicações</button>
+    <div class="bar"><select id="favFilter" aria-label="Tipo"><option value="all">Tudo</option><option value="movie">🎬 Filmes (com atores)</option><option value="tv">📺 Séries (com atores)</option><option value="anim">🎨 Desenhos e animes</option><option value="anime">🎌 Só animes</option></select></div>
     <div class="grid" id="favs"></div>
   </section>
 
@@ -189,10 +191,10 @@ a.apk{text-decoration:none;display:inline-flex;align-items:center}
     <div class="bar">
       <select id="fType">
         <option value="all">Tudo</option>
-        <option value="movie">Só filmes</option>
-        <option value="tv">Só séries</option>
-        <option value="anim">Desenhos e animes</option>
-        <option value="anime">Só animes (japoneses)</option>
+        <option value="movie">🎬 Filmes (com atores)</option>
+        <option value="tv">📺 Séries (com atores)</option>
+        <option value="anim">🎨 Desenhos e animes</option>
+        <option value="anime">🎌 Só animes</option>
       </select>
       <select id="fSort">
         <option value="score">Mais a sua cara</option>
@@ -429,11 +431,11 @@ function syncBtns(uid){
 
 // ---------- busca ----------
 $('#fSearch').addEventListener('submit',async e=>{
-  e.preventDefault();const q=$('#q').value.trim(),type=$('#qtype').value;if(!q)return;
+  e.preventDefault();const q=$('#q').value.trim(),sel=$('#qtype').value,type=sel==='anim'?'multi':sel;if(!q)return;
   $('#sres').innerHTML=empty('Buscando…');
   try{
     const d=await api(`search/${type}`,{query:q,include_adult:'false'});
-    const arr=(d.results||[]).filter(x=>(x.media_type||type)!=='person').map(x=>norm(x,type));
+    const arr=(d.results||[]).filter(x=>(x.media_type||type)!=='person').map(x=>norm(x,type)).filter(m=>typePass(m,sel==='multi'?'all':sel));
     $('#sres').innerHTML=arr.length?arr.map(m=>card(m)).join(''):empty('Nada encontrado. Tente o nome original em inglês.');
   }catch(err){$('#sres').innerHTML=empty('Erro na busca: '+esc(err.message))}
 });
@@ -443,12 +445,29 @@ function profile(){
   const count={};for(const f of S.favs)for(const k of groupsOf(f.genres))count[k]=(count[k]||0)+1;
   return{count,top:Object.keys(count).sort((a,b)=>count[b]-count[a])};
 }
+// Filmes/Séries = só com atores; Desenhos e animes = tudo que é animação (filme ou série)
+const isAnim=m=>(m.genres||[]).includes(16);
+function typePass(m,ft){
+  if(ft==='movie')return m.type==='movie'&&!isAnim(m);
+  if(ft==='tv')return m.type==='tv'&&!isAnim(m);
+  if(ft==='anim')return isAnim(m);
+  if(ft==='anime')return kindOf(m)==='Anime';
+  return true;
+}
+function applyType(pr,t,ft){
+  ft=ft||$('#fType').value;
+  if(ft==='movie'&&t!=='movie'||ft==='tv'&&t!=='tv')return null;
+  if(ft==='movie'||ft==='tv')return{...pr,without_genres:'16'};
+  if(ft==='anim'||ft==='anime'){const g=S.grp!=='all'?String(pr.with_genres||'').split('|')[0]:'';return{...pr,with_genres:g&&g!=='16'?'16,'+g:'16',...(ft==='anime'?{with_original_language:'ja'}:{})}}
+  return pr;
+}
 function renderFavs(){
   const p=profile();
   $('#perfil').innerHTML=S.favs.length
     ?`<b>Seu gosto:</b> ${p.top.length?p.top.slice(0,5).map(k=>`${esc(GROUPS[k].n)} (${p.count[k]})`).join(' · '):'<span class="muted">gera ao criar indicações</span>'}`
     :'Você ainda não marcou nada. Vá em <b>Buscar</b> e marque com ❤️ o que você gostou.';
-  $('#favs').innerHTML=S.favs.map(f=>card(ITEMS.get(f.uid)||f)).join('');
+  const ff=$('#favFilter').value,fl=S.favs.filter(f=>typePass(f,ff));
+  $('#favs').innerHTML=fl.length?fl.map(f=>card(ITEMS.get(f.uid)||f)).join(''):(S.favs.length?empty('Nenhum favorito nesse tipo.'):'');
   syncBtns('');
 }
 function toggleFav(uid){
@@ -485,8 +504,9 @@ async function genRecs(){
     const pp=provParams(),dp=1+Math.floor(Math.random()*3);
     for(const k of prof.top.slice(0,3))for(const t of['movie','tv']){
       const ids=GROUPS[k][t==='movie'?'m':'t'];if(!ids.length)continue;
-      for(const page of[dp,dp+1])jobs.push(()=>api(`discover/${t}`,{with_genres:ids.join('|'),sort_by:'popularity.desc',page,
-        'vote_count.gte':t==='movie'?200:80,'vote_average.gte':6.3,...pp})
+      const prT=applyType({with_genres:ids.join('|'),...pp},t);if(!prT)continue;
+      for(const page of[dp,dp+1])jobs.push(()=>api(`discover/${t}`,{sort_by:'popularity.desc',page,
+        'vote_count.gte':t==='movie'?200:80,'vote_average.gte':6.3,...prT})
         .then(d=>(d.results||[]).forEach(x=>add(x,t,`Porque você curte ${GROUPS[k].n}`,.9))));
     }
     let done=0;
@@ -506,7 +526,7 @@ async function genRecs(){
     await pool(S.recs,6,async m=>{try{await getProv(m)}catch{m.prov=null}const el=$(`[data-pv="${m.uid}"]`);if(el)el.innerHTML=provHTML(m.prov);st(`Verificando streamings… ${++k}/${S.recs.length}`)});
     store.set('rf_recs',S.recs);renderRecs();
     st(`${S.recs.length} indicações com base em ${n} favorito${n>1?'s':''}.`);
-    if((S.pv.size||S.grp!=='all')&&recVisible()<12)await loadMore();
+    if((S.pv.size||S.grp!=='all'||$('#fType').value!=='all')&&recVisible()<12)await loadMore();
   }catch(e){st('Erro: '+e.message)}
   finally{btns.forEach(b=>b.disabled=false)}
 }
@@ -518,13 +538,14 @@ function provParams(extraIds){
   return ids.length?{watch_region:'BR',with_watch_providers:ids.join('|'),with_watch_monetization_types:'flatrate|free|ads'}:{};
 }
 async function discoverMore(key,label,reason,params){
+  key+='|'+$('#fType').value;
   if(BUSY.has(key))return;
   if(!KEY()){showTab('ajustes');toast('Cole sua chave do TMDB primeiro');return}
   BUSY.add(key);renderRecs();
   const st=t=>$('#status').textContent=t;st(`Buscando ${label}…`);
   const p0=NEXTPG[key]||1;NEXTPG[key]=p0+2;
   const prof=profile(),n=Math.max(S.favs.length,1),skip=new Set([...S.favs.map(f=>f.uid),...S.nope,...S.recs.map(m=>m.uid)]),novos=new Map(),jobs=[];
-  for(const t of['movie','tv']){const pr=params(t);if(!pr)continue;
+  for(const t of['movie','tv']){let pr=params(t);if(!pr)continue;pr=applyType(pr,t);if(!pr)continue;
     for(const page of[p0,p0+1])jobs.push(()=>api(`discover/${t}`,{sort_by:'popularity.desc',page,'vote_count.gte':t==='movie'?120:50,'vote_average.gte':6,...pr}).then(d=>(d.results||[]).forEach(x=>{
       const m=norm(x,t);if(skip.has(m.uid)||novos.has(m.uid))return;
       let aff=0;for(const g of groupsOf(m.genres))aff+=(prof.count[g]||0)/n;
@@ -561,10 +582,7 @@ function loadMore(){
 const recVisible=()=>S.recs.filter(recPass).length;
 function recPass(m){
   const ft=$('#fType').value,only=$('#onlyMine').checked;
-  if(ft==='movie'&&m.type!=='movie')return false;
-  if(ft==='tv'&&m.type!=='tv')return false;
-  if(ft==='anim'&&!(m.genres||[]).includes(16))return false;
-  if(ft==='anime'&&kindOf(m)!=='Anime')return false;
+  if(!typePass(m,ft))return false;
   if(S.grp!=='all'&&!groupsOf(m.genres).includes(S.grp))return false;
   if(S.pv.size&&!(m.prov&&m.prov.flat.some(x=>S.pv.has(base(x.name)))))return false;
   if(only&&m.prov!==undefined&&!hasMine(m.prov))return false;
@@ -592,7 +610,9 @@ function renderRecs(){
   $('#recs').innerHTML=(arr.length?arr.map(m=>card(m,{rec:1,prov:1})).join(''):empty(msg))+
     (S.recs.length||S.pv.size||S.grp!=='all'?`<div style="grid-column:1/-1;text-align:center;padding:6px 0 10px"><button class="btn alt" data-act="more" ${[...BUSY].length?'disabled':''}>${[...BUSY].length?'⏳ Buscando…':'➕ Carregar mais indicações'}</button></div>`:'');
 }
-['#fType','#fSort','#onlyMine'].forEach(s=>$(s).addEventListener('change',renderRecs));
+['#fSort','#onlyMine'].forEach(s=>$(s).addEventListener('change',renderRecs));
+$('#fType').addEventListener('change',()=>{renderRecs();if(S.recs.length&&$('#fType').value!=='all'&&recVisible()<12)loadMore()});
+$('#favFilter').addEventListener('change',renderFavs);
 
 // ---------- minha lista ----------
 async function toggleList(uid){
