@@ -220,7 +220,7 @@ a.apk{text-decoration:none;display:inline-flex;align-items:center}
   <section class="tab" id="tab-lista">
     <h2>Minha lista para assistir</h2>
     <div class="bar">
-      <select id="lFilter"><option value="todo">🍿 Para assistir</option><option value="maybe">🤷 Talvez</option><option value="done">✅ Já assisti</option><option value="all">Todos</option></select>
+      <select id="lFilter"><option value="todo">🍿 Para assistir</option><option value="maybe">🤷 Talvez</option><option value="done">✅ Já assisti</option><option value="all">Todos da lista</option><option value="bad">👎 Não gostei</option><option value="ok">😐 Achei ok</option><option value="skip">🚫 Sem interesse</option></select>
       <select id="lProv"><option value="">Qualquer streaming</option></select>
       <button class="btn alt" data-act="refreshList">🔄 Atualizar streamings</button>
       <button class="btn" data-act="groupList">💬 Mandar para os amigos</button>
@@ -253,9 +253,8 @@ a.apk{text-decoration:none;display:inline-flex;align-items:center}
   <section class="tab" id="tab-ajustes">
     <div class="panel">
       <h2>🙈 Escondidos</h2>
-      <p class="hint">Títulos que você marcou e não aparecem mais nas indicações. Toque em ↩ para trazer de volta.</p>
-      <div class="bar"><select id="hidFilter"><option value="bad">👎 Não gostei</option><option value="ok">😐 Achei ok</option><option value="skip">🚫 Sem interesse</option></select><span class="muted" id="hidCount"></span></div>
-      <div id="hidList"></div>
+      <p class="hint">O que você marcou como 👎 Não gostei, 😐 Achei ok, 🚫 Sem interesse ou 🤷 Talvez fica na aba <b>📋 Lista</b>, no seletor. Lá dá para trazer de volta.</p>
+      <button class="btn alt" data-act="goHidden">📋 Ver escondidos na Lista</button>
     </div>
     <div class="panel" id="acct" hidden>
       <h2>Sua conta</h2>
@@ -433,13 +432,13 @@ function card(m,o={}){
     acts=`<button class="b${m.watched?' on2':''}" data-act="watched" data-uid="${m.uid}">${m.watched?'✓ Já vi':'👁 Marcar visto'}</button><button class="b g" data-act="rm" data-uid="${m.uid}" title="Tirar da lista">✕</button>`;
   }else{
     acts+=`<button class="b${inl?' on2':''}" data-act="list" data-uid="${m.uid}">${inl?'✓ Na lista':'+ Lista'}</button>`;
-    if(o.maybe)acts+=`<button class="b g" data-act="unreact" data-uid="${m.uid}" title="Tirar do Talvez">✕</button>`;
+    if(o.hid)acts=`<button class="b fav${fav?' on':''}" data-act="fav" data-uid="${m.uid}">${fav?'❤️':'🤍'}</button>`+(o.hid==='maybe'?`<button class="b${inl?' on2':''}" data-act="list" data-uid="${m.uid}">${inl?'✓ Lista':'+ Lista'}</button>`:'')+`<button class="b" data-act="unreact" data-uid="${m.uid}" title="Trazer de volta às indicações">↩ Voltar</button><button class="b g" data-act="more1" data-uid="${m.uid}" title="Mudar a marcação" aria-label="Mudar a marcação">⋯</button>`;
     else if((o.rec||o.search)&&!fav)acts+=`<button class="b g" data-act="more1" data-uid="${m.uid}" title="Mais opções: achei ok, não gostei, talvez, sem interesse" aria-label="Mais opções">⋯</button>`;
   }
   return`<article class="card${o.list&&m.watched?' done':''}">
     <div class="ph">${m.poster?`<img loading="lazy" src="${IMG}w342${esc(m.poster)}" alt="">`:`<div class="noimg">${esc(m.title)}</div>`}
       <span class="tag">${kindOf(m)}</span>${m.vote?`<span class="nota">★ ${m.vote.toFixed(1)}</span>`:''}<button class="pshare" data-act="share1" data-uid="${m.uid}" title="Indicar para os amigos" aria-label="Indicar para os amigos">💬</button></div>
-    <div class="cb">${S.reac[m.uid]&&!o.maybe?`<div class="meta">${REACT[S.reac[m.uid].r].i} ${REACT[S.reac[m.uid].r].n}</div>`:''}<h3>${esc(m.title)}</h3><div class="meta">${esc(m.year||'—')}${g?' · '+esc(g):''}</div>${awHTML(m)}
+    <div class="cb">${S.reac[m.uid]&&!o.hid?`<div class="meta">${REACT[S.reac[m.uid].r].i} ${REACT[S.reac[m.uid].r].n}</div>`:''}<h3>${esc(m.title)}</h3><div class="meta">${esc(m.year||'—')}${g?' · '+esc(g):''}</div>${awHTML(m)}
       ${o.rec&&m.reason?`<div class="why">${esc(m.reason)}</div>`:''}
       ${o.prov?`<div data-pv="${m.uid}">${provHTML(m.prov)}</div>`:''}
       ${m.overview?`<details><summary>Sinopse</summary><p>${esc(m.overview)}</p></details>`:''}
@@ -498,7 +497,7 @@ function openReact(uid){
     <button class="btn alt" data-act="mclose">Cancelar</button></div>`;
   $('#modal').hidden=false;
 }
-function rerenderAll(){const t=$('section.tab.on');if(!t)return;const id=t.id.replace('tab-','');if(id==='recs')renderRecs();else if(id==='lista')renderList();else if(id==='ajustes')renderHidden();else if(id==='gostei')renderFavs()}
+function rerenderAll(){const t=$('section.tab.on');if(!t)return;const id=t.id.replace('tab-','');if(id==='recs')renderRecs();else if(id==='lista')renderList();else if(id==='gostei')renderFavs()}
 function react(uid,r){
   const m=ITEMS.get(uid);if(!m)return;const prev=S.reac[uid];
   S.reac[uid]={r,at:Date.now(),item:itemLite(m)};
@@ -507,17 +506,6 @@ function react(uid,r){
   toast(`${REACT[r].i} ${REACT[r].n}: ${m.title}`,()=>{if(prev)S.reac[uid]=prev;else delete S.reac[uid];save();rerenderAll();toast('Desfeito')});
 }
 function unreact(uid){const prev=S.reac[uid];if(!prev)return;delete S.reac[uid];save();rerenderAll();toast('Voltou para as indicações',()=>{S.reac[uid]=prev;save();rerenderAll()})}
-function renderHidden(){
-  const f=$('#hidFilter').value,arr=Object.values(S.reac).filter(x=>x.r===f).sort((a,b)=>b.at-a.at);
-  $('#hidCount').textContent=arr.length?`${arr.length} título${arr.length>1?'s':''}`:'';
-  $('#hidList').innerHTML=arr.length?arr.slice(0,200).map(x=>{const m=x.item||{};
-    return`<div class="urow" style="padding:8px 0">${m.poster?`<img src="${IMG}w92${esc(m.poster)}" alt="" style="border-radius:6px;width:34px;height:51px">`:''}<div class="ui"><b>${esc(m.title||'Carregando…')}</b><span>${esc(m.year||'')} ${m.type?'· '+kindOf(m):''}</span></div>
-      <button class="b" data-act="unreact" data-uid="${esc(m.uid||'')}" style="flex:none;padding:8px 12px">↩ Trazer de volta</button></div>`}).join(''):empty('Nada aqui.');
-  // completa títulos antigos sem nome
-  const miss=arr.filter(x=>x.item&&!x.item.title&&x.item.id&&KEY()).slice(0,20);
-  if(miss.length)pool(miss,4,async x=>{const d=await api(`${x.item.type}/${x.item.id}`);x.item=itemLite(norm(d,x.item.type))}).then(()=>{save();renderHidden()});
-}
-$('#hidFilter').addEventListener('change',renderHidden);
 function renderFavs(){
   const p=profile();
   $('#perfil').innerHTML=S.favs.length
@@ -741,10 +729,18 @@ async function toggleList(uid){
 }
 function renderList(){
   const f=$('#lFilter').value,pv=$('#lProv').value;
-  if(f==='maybe'){
-    const mb=Object.values(S.reac).filter(x=>x.r==='maybe'&&x.item).sort((a,b)=>b.at-a.at).map(x=>({...x.item,prov:PCACHE.get(x.item.uid)}));
+  // contagens no seletor
+  const cnt=r=>Object.values(S.reac).filter(x=>x.r===r).length;
+  const lab={todo:`🍿 Para assistir (${S.list.filter(x=>!x.watched).length})`,maybe:`🤷 Talvez (${cnt('maybe')})`,done:`✅ Já assisti (${S.list.filter(x=>x.watched).length})`,all:`Todos da lista (${S.list.length})`,bad:`👎 Não gostei (${cnt('bad')})`,ok:`😐 Achei ok (${cnt('ok')})`,skip:`🚫 Sem interesse (${cnt('skip')})`};
+  [...$('#lFilter').options].forEach(o=>{if(lab[o.value])o.textContent=lab[o.value]});
+  $('#lProv').hidden=!!REACT[f];
+  if(REACT[f]){
+    const rs=Object.values(S.reac).filter(x=>x.r===f&&x.item).sort((a,b)=>b.at-a.at),mb=rs.map(x=>({...x.item,prov:PCACHE.get(x.item.uid)}));
     mb.forEach(m=>ITEMS.set(m.uid,m));
-    $('#list').innerHTML=mb.length?`<p class="hint" style="grid-column:1/-1;margin:0">Títulos que você deixou para pensar. Depois de 30 dias eles podem voltar às indicações.</p>`+mb.map(m=>card(m,{maybe:1})).join(''):empty('Nada no Talvez. Use o <b>⋯</b> nas indicações e escolha <b>🤷 Talvez</b>.');
+    const tip={maybe:'Títulos que você deixou para pensar. Depois de 30 dias eles podem voltar às indicações.',bad:'Você viu e não gostou. Eles não aparecem nas indicações e afastam títulos parecidos.',ok:'Você viu e achou ok. Não aparecem mais nas indicações.',skip:'Sem interesse. Não aparecem mais nas indicações.'}[f];
+    $('#list').innerHTML=mb.length?`<p class="hint" style="grid-column:1/-1;margin:0">${tip} Toque em <b>↩</b> para trazer de volta.</p>`+mb.map(m=>card(m,{hid:f})).join(''):empty(`Nada em ${REACT[f].i} ${REACT[f].n}.`);
+    const miss=rs.filter(x=>!x.item.title&&x.item.id&&KEY()).slice(0,20);
+    if(miss.length)pool(miss,4,async x=>{const d=await api(`${x.item.type}/${x.item.id}`);x.item=itemLite(norm(d,x.item.type))}).then(()=>{save();renderList()});
     syncBtns('');return;
   }
   const provs=new Set();S.list.forEach(m=>m.prov&&m.prov.flat.forEach(x=>provs.add(short(x.name))));
@@ -806,7 +802,7 @@ function showTab(t){
   $$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
   $$('section.tab').forEach(s=>s.classList.toggle('on',s.id==='tab-'+t));
   if(t==='gostei')renderFavs();if(t==='recs')renderRecs();if(t==='lista')renderList();
-  if(t==='ajustes'){renderHidden();if(!$('#provPick .chip'))loadProviders()}
+  if(t==='ajustes'&&!$('#provPick .chip'))loadProviders();
   if(t==='admin')renderAdmin();
   if(t==='amigos'){feedSeen();renderFeed()}
   window.scrollTo(0,0);
@@ -831,6 +827,7 @@ document.addEventListener('click',e=>{
   else if(act==='more1')openReact(uid);
   else if(act==='react')react(uid,b.dataset.r);
   else if(act==='unreact')unreact(uid);
+  else if(act==='goHidden'){$('#lFilter').value='bad';showTab('lista')}
   else if(act==='undo'){const f=UNDO;UNDO=null;$('#toast').classList.remove('show','act');if(f)f()}
   else if(act==='watched'){const m=S.list.find(x=>x.uid===uid);if(m){m.watched=!m.watched;save();renderList()}}
   else if(act==='rm'){S.list=S.list.filter(x=>x.uid!==uid);save();renderList()}
