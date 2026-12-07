@@ -73,8 +73,8 @@ details{font-size:12px;color:var(--mut)}details summary{cursor:pointer}details p
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
 .bar label{display:inline-flex;gap:6px;align-items:center;font-size:14px;cursor:pointer}
 .bar input[type=checkbox]{width:20px;height:20px;accent-color:var(--ok)}
-#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(120px);background:#fff;color:#111;padding:12px 18px;border-radius:12px;font-weight:600;transition:transform .25s;z-index:99;max-width:90vw;text-align:center}
-#toast.show{transform:translateX(-50%) translateY(0)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(12px);background:#232c3d;color:#fff;border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.5);padding:10px 16px;border-radius:12px;font-weight:600;font-size:14px;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s,transform .2s,visibility .2s;z-index:99;max-width:86vw;text-align:center}
+#toast.show{opacity:1;visibility:visible;transform:translateX(-50%) translateY(0)}
 ol.steps{padding-left:20px;color:var(--mut);font-size:14px}ol.steps a{color:var(--acc)}
 header{padding-top:env(safe-area-inset-top)}
 .wrap{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
@@ -87,7 +87,7 @@ header{padding-top:env(safe-area-inset-top)}
   nav button .ic{font-size:20px;line-height:1.1}
   nav .n{position:absolute;top:2px;left:55%;margin:0;font-size:10px;padding:0 5px;background:var(--acc);color:#140804}
   .wrap{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
-  #toast{bottom:calc(80px + env(safe-area-inset-bottom))}
+  #toast{bottom:calc(88px + env(safe-area-inset-bottom))}
   .btn.big{width:100%}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -242,7 +242,7 @@ save();
 const ITEMS=new Map(), PCACHE=new Map();
 S.recs.forEach(m=>{ITEMS.set(m.uid,m);if(m.prov!==undefined)PCACHE.set(m.uid,m.prov)});
 
-let tt;function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2600)}
+let tt;function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),1800)}
 
 async function api(path,params={}){
   if(!S.key){showTab('ajustes');toast('Cole sua chave do TMDB primeiro');throw new Error('sem chave')}
@@ -289,7 +289,7 @@ function provHTML(p){
   let h='';
   if(p.flat.length){
     const s=[...p.flat].sort((a,b)=>mine(b.name)-mine(a.name));
-    h=s.map(x=>`<span class="pv${mine(x.name)?' mine':''}">${x.logo?`<img src="${IMG}w45${esc(x.logo)}" alt="">`:''}${esc(short(x.name))}</span>`).join('');
+    h=s.slice(0,3).map(x=>`<span class="pv${mine(x.name)?' mine':''}">${x.logo?`<img src="${IMG}w45${esc(x.logo)}" alt="">`:''}${esc(short(x.name))}</span>`).join('')+(s.length>3?`<span class="pv rent" title="${esc(s.slice(3).map(x=>short(x.name)).join(', '))}">+${s.length-3}</span>`:'');
   }else{
     const names=[...new Set([...p.rent,...p.buy].map(x=>short(x.name)))].slice(0,3);
     h=`<span class="pv rent">💰 Aluguel/compra: ${esc(names.join(', '))}</span>`;
