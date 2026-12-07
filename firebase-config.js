@@ -9,5 +9,5 @@ window.RADAR_FIREBASE = {
     appId: ""
   },
   // E-mails que podem aprovar pessoas (os mesmos das regras do Firestore)
-  admins: ["SEU_EMAIL@gmail.com"]
+  admins: ["jczela@gmail.com"]
 };
