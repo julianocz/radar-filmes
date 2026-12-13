@@ -131,6 +131,7 @@ a.apk{text-decoration:none;display:inline-flex;align-items:center}
 .cmt button{background:none;border:0;color:var(--mut);cursor:pointer}
 .rgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rbtn{display:flex;flex-direction:column;gap:2px;text-align:left;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--ink);font:700 15px system-ui;cursor:pointer;min-height:64px}.rbtn small{font:400 12px system-ui;color:var(--mut)}
 .lbl{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mut)}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:12px;max-width:480px}.seg button{flex:1;border:0;background:none;color:var(--mut);font:700 15px system-ui;padding:10px;border-radius:9px;cursor:pointer;min-height:44px}.seg button.on{background:var(--acc);color:#140804}
 .av{width:36px;height:36px;border-radius:50%;background:var(--acc);color:#140804;display:grid;place-items:center;font-weight:800;flex:none}.cmt .av{width:28px;height:28px;font-size:13px}
 .cform{display:flex;gap:6px}.cform input{flex:1;font-size:15px;padding:9px 10px}
 #modal{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.6);display:grid;place-items:end center;padding:0}
@@ -189,6 +190,23 @@ a.apk{text-decoration:none;display:inline-flex;align-items:center}
 
   <!-- INDICAÇÕES -->
   <section class="tab" id="tab-recs">
+    <div class="seg" role="tablist"><button data-act="mode" data-m="recs" class="on">✨ Para você</button><button data-act="mode" data-m="news">🆕 Lançamentos</button></div>
+    <div id="newsPane" hidden>
+      <div class="chips" id="nSrc">
+        <button class="chip on" data-act="nsrc" data-s="stream">📺 Chegou no streaming</button>
+        <button class="chip" data-act="nsrc" data-s="cinema">🍿 Nos cinemas</button>
+        <button class="chip" data-act="nsrc" data-s="soon">📅 Em breve</button>
+        <button class="chip" data-act="nsrc" data-s="onair">📡 Séries no ar</button>
+      </div>
+      <div class="bar">
+        <label class="lbl">Tipo <select id="nType"><option value="all">Tudo</option><option value="movie">🎬 Filmes (com atores)</option><option value="tv">📺 Séries (com atores)</option><option value="anim">🎨 Desenhos e animes</option></select></label>
+        <label class="lbl">Ordenar <select id="nSort"><option value="match">🎯 Mais a sua cara</option><option value="pop">🔥 Mais populares</option><option value="new">🆕 Mais novos</option><option value="vote">⭐ Maior nota</option></select></label>
+        <label><input type="checkbox" id="nMine"> Só nos meus streamings</label>
+      </div>
+      <div class="status" id="nStatus"></div>
+      <div class="grid" id="news"></div>
+    </div>
+    <div id="recsPane">
     <div class="row"><button class="btn big" data-act="gen" id="genBtn">✨ Gerar / atualizar indicações</button></div>
     <div class="status" id="status"></div>
     <div class="bar">
@@ -225,6 +243,7 @@ a.apk{text-decoration:none;display:inline-flex;align-items:center}
     <div class="chips" id="pvChips"></div>
     <div class="chips" id="grpChips"></div>
     <div class="grid" id="recs"></div>
+    </div>
   </section>
 
   <!-- LISTA -->
@@ -397,7 +416,7 @@ function norm(it,type){
   return{uid:t+'-'+it.id,id:it.id,type:t,title:it.title||it.name||'Sem título',
     year:(it.release_date||it.first_air_date||'').slice(0,4),date:it.release_date||it.first_air_date||'',poster:it.poster_path||'',
     vote:it.vote_average||0,votes:it.vote_count||0,genres:it.genre_ids||(it.genres||[]).map(g=>g.id),
-    overview:it.overview||'',lang:it.original_language||''};
+    overview:it.overview||'',lang:it.original_language||'',pop:it.popularity||0};
 }
 const kindOf=m=>{const a=(m.genres||[]).includes(16);if(a&&m.lang==='ja')return'Anime';if(a)return m.type==='movie'?'Animação':'Desenho';return m.type==='movie'?'Filme':'Série'};
 const isFav=uid=>S.favs.some(f=>f.uid===uid), inList=uid=>S.list.some(f=>f.uid===uid);
@@ -508,7 +527,7 @@ function openReact(uid){
     <button class="btn alt" data-act="mclose">Cancelar</button></div>`;
   $('#modal').hidden=false;
 }
-function rerenderAll(){const t=$('section.tab.on');if(!t)return;const id=t.id.replace('tab-','');if(id==='recs')renderRecs();else if(id==='lista')renderList();else if(id==='gostei')renderFavs()}
+function rerenderAll(){const t=$('section.tab.on');if(!t)return;const id=t.id.replace('tab-','');if(id==='recs'){renderRecs();renderNews()}else if(id==='lista')renderList();else if(id==='gostei')renderFavs()}
 function react(uid,r){
   const m=ITEMS.get(uid);if(!m)return;const prev=S.reac[uid];
   S.reac[uid]={r,at:Date.now(),item:itemLite(m)};
@@ -725,6 +744,70 @@ function showPass(m){
   if(sh==='awards')return!!a&&a[2]>0;
   return true;
 }
+// ---------- 🆕 Lançamentos: o que acabou de sair, com o quanto combina com você ----------
+let NSRC=store.get('rf_nsrc','stream');const NEWS={},NBUSY=new Set();
+function setMode(m,fromTab){
+  store.set('rf_mode',m);$$('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+  $('#newsPane').hidden=m!=='news';$('#recsPane').hidden=m==='news';
+  if(m==='news'){$$('#nSrc .chip').forEach(c=>c.classList.toggle('on',c.dataset.s===NSRC));renderNews();if(!NEWS[NSRC])loadNews()}else renderRecs();
+}
+function matchPct(m,prof){
+  if(!S.favs.length)return Math.max(5,Math.min(95,Math.round(55+((m.vote||6.5)-6.5)*6)));
+  const n=S.favs.length,gs=groupsOf(m.genres),sh=gs.map(k=>(prof.count[k]||0)/n),best=sh.length?Math.max(...sh):0,rest=sh.reduce((x,y)=>x+y,0)-best;
+  const neg=gs.reduce((x,k)=>x+(prof.neg[k]||0),0)/Math.max(n,5)*2;
+  return Math.max(5,Math.min(98,Math.round(30+best*50+Math.min(rest,1)*10-neg*30+((m.vote||6.5)-6.5)*5)));
+}
+const monthsAgo=k=>{const d=new Date();d.setMonth(d.getMonth()-k);return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const fmtDate=d=>d?d.split('-').reverse().join('/'):'';
+async function loadNews(more){
+  const src=NSRC;if(NBUSY.has(src))return;
+  if(!KEY()){showTab('ajustes');toast('Cole sua chave do TMDB primeiro');return}
+  NBUSY.add(src);renderNews();
+  const st=t=>$('#nStatus').textContent=t,box=NEWS[src]||(NEWS[src]={items:[],page:0,seen:new Set()});
+  const p0=box.page+1;box.page+=2;st('Buscando lançamentos…');
+  const today=todayISO(),mine=$('#nMine').checked&&S.myProv.length?S.myProv.map(p=>p.id).join('|'):'';
+  const jobs=[];
+  for(const page of[p0,p0+1]){
+    if(src==='stream')for(const t of['movie','tv']){const dt=t==='movie'?'primary_release_date':'first_air_date';
+      jobs.push(()=>api(`discover/${t}`,{watch_region:'BR',with_watch_monetization_types:'flatrate|free|ads',with_watch_providers:mine,[dt+'.gte']:monthsAgo(t==='movie'?8:6),[dt+'.lte']:today,sort_by:'popularity.desc','vote_count.gte':5,page}).then(d=>[t,d]))}
+    if(src==='cinema')jobs.push(()=>api('movie/now_playing',{region:'BR',page}).then(d=>['movie',d]));
+    if(src==='soon')jobs.push(()=>api('movie/upcoming',{region:'BR',page}).then(d=>['movie',d]));
+    if(src==='onair')jobs.push(()=>api('tv/on_the_air',{page}).then(d=>['tv',d]));
+  }
+  try{
+    const res=[];await pool(jobs,4,async j=>res.push(await j()));
+    const prof=profile(),added=[];
+    for(const[t,d]of res)for(const x of d.results||[]){
+      const m=norm(x,t);if(box.seen.has(m.uid))continue;box.seen.add(m.uid);
+      if(src==='soon'&&dkey(m)&&dkey(m)<today)continue;
+      if(src==='cinema'&&dkey(m)&&dkey(m)<monthsAgo(3))continue;
+      m.match=matchPct(m,prof);
+      if(PCACHE.has(m.uid))m.prov=PCACHE.get(m.uid);
+      box.items.push(m);added.push(m);
+    }
+    NBUSY.delete(src);renderNews();
+    if(src==='stream'||src==='onair'){let c=0;await pool(added,6,async m=>{try{await getProv(m)}catch{m.prov=null}$$(`[data-pv="${m.uid}"]`).forEach(el=>el.innerHTML=provHTML(m.prov));if(++c%12===0)st(`Verificando streamings… ${c}/${added.length}`)});renderNews()}
+    st(added.length?'':'Não achei mais lançamentos aqui.');
+  }catch(e){box.page=p0-1;st('Erro: '+e.message)}
+  finally{NBUSY.delete(src);renderNews()}
+}
+function renderNews(){
+  if($('#newsPane').hidden)return;
+  const box=NEWS[NSRC],ft=$('#nType').value,srt=$('#nSort').value,mineOnly=$('#nMine').checked&&S.myProv.length;
+  const favs=new Set(S.favs.map(f=>f.uid));
+  let arr=(box?box.items:[]).filter(m=>!favs.has(m.uid)&&!isHidden(m.uid)&&typePass(m,ft)&&(!mineOnly||!(NSRC==='stream'||NSRC==='onair')||m.prov===undefined||hasMine(m.prov)));
+  if(srt==='match')arr.sort((a,b)=>b.match-a.match||b.pop-a.pop);
+  else if(srt==='pop')arr.sort((a,b)=>b.pop-a.pop);
+  else if(srt==='new')arr.sort((a,b)=>NSRC==='soon'?dkey(a).localeCompare(dkey(b)):dkey(b).localeCompare(dkey(a)));
+  else if(srt==='vote')arr.sort((a,b)=>bayes(b)-bayes(a));
+  const label={stream:'Chegou',cinema:'Estreou',soon:'Estreia',onair:'Estreou'}[NSRC];
+  arr.forEach(m=>{m.reason=`🎯 Combina ${m.match}%`+(dkey(m)?` · ${label} ${fmtDate(m.date||'')||m.year}`:'')});
+  const busy=NBUSY.has(NSRC);
+  $('#news').innerHTML=(arr.length?arr.map(m=>card(m,{rec:1,prov:NSRC==='stream'||NSRC==='onair'})).join(''):empty(busy?'Buscando lançamentos…':box?'Nada com esses filtros.':'Carregando…'))+
+    (box?`<div style="grid-column:1/-1;text-align:center;padding:6px 0 10px"><button class="btn alt" data-act="nmore" ${busy?'disabled':''}>${busy?'⏳ Buscando…':'➕ Carregar mais lançamentos'}</button></div>`:'');
+}
+['#nType','#nSort'].forEach(id=>$(id).addEventListener('change',renderNews));
+$('#nMine').addEventListener('change',()=>{for(const k in NEWS)delete NEWS[k];renderNews();loadNews()});
 function renderRecs(){
   const ft=$('#fType').value,only=$('#onlyMine').checked,srt=$('#fSort').value;
   const present={};S.recs.forEach(m=>groupsOf(m.genres).forEach(k=>present[k]=(present[k]||0)+1));
@@ -839,7 +922,7 @@ $('#imp').addEventListener('change',async e=>{
 function showTab(t){
   $$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
   $$('section.tab').forEach(s=>s.classList.toggle('on',s.id==='tab-'+t));
-  if(t==='gostei')renderFavs();if(t==='recs')renderRecs();if(t==='lista')renderList();
+  if(t==='gostei')renderFavs();if(t==='recs'){setMode(store.get('rf_mode','recs'),true)}if(t==='lista')renderList();
   if(t==='ajustes'&&!$('#provPick .chip'))loadProviders();
   if(t==='admin')renderAdmin();
   if(t==='amigos'){feedSeen();renderFeed()}
@@ -866,6 +949,9 @@ document.addEventListener('click',e=>{
   else if(act==='react')react(uid,b.dataset.r);
   else if(act==='unreact')unreact(uid);
   else if(act==='goHidden'){$('#lFilter').value='bad';showTab('lista')}
+  else if(act==='mode')setMode(b.dataset.m);
+  else if(act==='nsrc'){NSRC=b.dataset.s;store.set('rf_nsrc',NSRC);$$('#nSrc .chip').forEach(c=>c.classList.toggle('on',c.dataset.s===NSRC));renderNews();if(!NEWS[NSRC])loadNews()}
+  else if(act==='nmore')loadNews(true);
   else if(act==='undo'){const f=UNDO;UNDO=null;$('#toast').classList.remove('show','act');if(f)f()}
   else if(act==='watched'){const m=S.list.find(x=>x.uid===uid);if(m){m.watched=!m.watched;save();renderList()}}
   else if(act==='rm'){S.list=S.list.filter(x=>x.uid!==uid);save();renderList()}
