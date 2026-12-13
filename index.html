@@ -580,7 +580,7 @@ async function genRecs(){
     const favSet=new Set(S.favs.map(f=>f.uid)),nope=new Set(hiddenUids()),prof=profile(),cand=new Map();
     const add=(raw,type,why,w)=>{
       const m=norm(raw,type);if(m.type!=='movie'&&m.type!=='tv')return;
-      if(favSet.has(m.uid)||nope.has(m.uid)||m.votes<15)return;
+      if(favSet.has(m.uid)||nope.has(m.uid)||inList(m.uid)||m.votes<15)return;
       let c=cand.get(m.uid);if(!c){c={...m,score:0,why:{}};cand.set(m.uid,c)}
       c.score+=w;c.why[why]=(c.why[why]||0)+w;
     };
@@ -639,7 +639,7 @@ async function discoverMore(key,label,reason,params){
   BUSY.add(key);renderRecs();
   const st=t=>$('#status').textContent=t;st(`Buscando ${label}…`);
   const p0=NEXTPG[key]||1;NEXTPG[key]=p0+2;
-  const prof=profile(),n=Math.max(S.favs.length,1),skip=new Set([...S.favs.map(f=>f.uid),...hiddenUids(),...S.recs.map(m=>m.uid)]),novos=new Map(),jobs=[];
+  const prof=profile(),n=Math.max(S.favs.length,1),skip=new Set([...S.favs.map(f=>f.uid),...hiddenUids(),...S.list.map(x=>x.uid),...S.recs.map(m=>m.uid)]),novos=new Map(),jobs=[];
   for(const t of['movie','tv']){let pr=params(t);if(!pr)continue;pr=applyType(pr,t);if(!pr)continue;
     for(const page of[p0,p0+1])jobs.push(()=>api(`discover/${t}`,{sort_by:'popularity.desc',page,'vote_count.gte':t==='movie'?120:50,'vote_average.gte':6,...pr,...discSort(t)}).then(d=>(d.results||[]).forEach(x=>{
       const m=norm(x,t);if(skip.has(m.uid)||novos.has(m.uid))return;
@@ -676,7 +676,7 @@ function loadMore(){
 }
 const recVisible=()=>S.recs.filter(recPass).length;
 function recPass(m){
-  if(isHidden(m.uid))return false;
+  if(isHidden(m.uid)||inList(m.uid))return false;
   if(!showPass(m))return false;
   const ft=$('#fType').value,only=$('#onlyMine').checked;
   if(!typePass(m,ft))return false;
@@ -810,7 +810,7 @@ function renderNews(){
   if($('#newsPane').hidden)return;
   const box=NEWS[NSRC],ft=$('#nType').value,srt=$('#nSort').value,mineOnly=$('#nMine').checked&&S.myProv.length;
   const favs=new Set(S.favs.map(f=>f.uid));
-  let arr=(box?box.items:[]).filter(m=>!favs.has(m.uid)&&!isHidden(m.uid)&&typePass(m,ft)&&(!mineOnly||!(NSRC==='stream'||NSRC==='onair')||m.prov===undefined||hasMine(m.prov)));
+  let arr=(box?box.items:[]).filter(m=>!favs.has(m.uid)&&!isHidden(m.uid)&&!inList(m.uid)&&typePass(m,ft)&&(!mineOnly||!(NSRC==='stream'||NSRC==='onair')||m.prov===undefined||hasMine(m.prov)));
   if(srt==='match')arr.sort((a,b)=>b.match-a.match||b.pop-a.pop);
   else if(srt==='pop')arr.sort((a,b)=>b.pop-a.pop);
   else if(srt==='new')arr.sort((a,b)=>NSRC==='soon'?dkey(a).localeCompare(dkey(b)):dkey(b).localeCompare(dkey(a)));
@@ -856,11 +856,14 @@ $('#favFilter').addEventListener('change',renderFavs);
 // ---------- minha lista ----------
 async function toggleList(uid){
   const i=S.list.findIndex(x=>x.uid===uid);
-  if(i>-1){S.list.splice(i,1);save();syncBtns(uid);return}
+  if(i>-1){S.list.splice(i,1);save();syncBtns(uid);if($('#tab-recs').classList.contains('on'))rerenderAll();return}
   const m=ITEMS.get(uid);if(!m)return;
   if(S.reac[uid]&&S.reac[uid].r==='maybe')delete S.reac[uid];
   const e={uid,id:m.id,type:m.type,title:m.title,year:m.year,poster:m.poster,genres:m.genres,lang:m.lang,vote:m.vote,overview:m.overview,prov:m.prov,watched:false,added:Date.now()};
-  S.list.unshift(e);save();syncBtns(uid);toast(`📋 ${m.title} na sua lista`);
+  S.list.unshift(e);save();syncBtns(uid);
+  // nas indicações e lançamentos, quem foi para a lista sai da tela (fica só na Lista)
+  if($('#tab-recs').classList.contains('on')){rerenderAll();toast(`📋 ${m.title} foi para a sua lista`,()=>{S.list=S.list.filter(x=>x.uid!==uid);save();syncBtns(uid);rerenderAll()})}
+  else toast(`📋 ${m.title} na sua lista`);
   if(e.prov===undefined){try{e.prov=await getProv(e)}catch{e.prov=null}save()}
 }
 function renderList(){
@@ -1011,7 +1014,7 @@ const SHARE_TXT='🎬 Radar de Filmes: marca o que você curte e ele indica film
 $('#waShare').href='https://wa.me/?text='+encodeURIComponent(SHARE_TXT+'\n'+SITE);
 async function copyText(t,msg){try{await navigator.clipboard.writeText(t)}catch{const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();document.execCommand('copy');x.remove()}toast(msg)}
 // ---------- atualização automática: ao abrir ou voltar para o app, pega a versão nova sozinho ----------
-const APP_VERSION='2026.12.13-0202';
+const APP_VERSION='2026.12.13-1034';
 let swReg=null;
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').then(r=>swReg=r).catch(()=>{});
 const busyTyping=()=>{const a=document.activeElement;return!$('#modal').hidden||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value)};
