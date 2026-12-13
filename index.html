@@ -426,6 +426,7 @@ nav button{white-space:nowrap}
     <div class="panel">
       <h2>2. Streamings que você assina</h2>
       <p class="hint">Marque os seus. Eles aparecem destacados em verde nas indicações, e você pode filtrar só o que dá pra ver sem pagar a mais.</p>
+      <input type="search" id="provQ" placeholder="🔎 Procurar streaming (ex.: Telecine, Universal+)" autocomplete="off" style="width:100%;margin:2px 0 6px">
       <div class="chips" id="provPick"><span class="muted">Salve a chave para carregar a lista de streamings do Brasil.</span></div>
     </div>
     <div class="panel">
@@ -1081,19 +1082,30 @@ function download(name,text,type){const a=document.createElement('a');a.href=URL
 async function copy(text){try{await navigator.clipboard.writeText(text)}catch{const t=document.createElement('textarea');t.value=text;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove()}toast('Lista copiada! Cole no WhatsApp ou nas notas.')}
 
 // ---------- ajustes ----------
+let PROVS=[],PROV_ALL=false;
+const fold=t=>String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 async function loadProviders(){
   if(!KEY())return;
   try{
     const [a,b]=await Promise.all([api('watch/providers/movie',{watch_region:'BR'}),api('watch/providers/tv',{watch_region:'BR'})]);
     const map=new Map();
     for(const p of[...(a.results||[]),...(b.results||[])]){
-      const nm=base(p.provider_name);if(map.has(nm))continue;
-      map.set(nm,{id:p.provider_id,name:p.provider_name,logo:p.logo_path,pri:(p.display_priorities&&p.display_priorities.BR)??p.display_priority??999});
+      const nm=base(p.provider_name),pri=(p.display_priorities&&p.display_priorities.BR)??p.display_priority??999,o=map.get(nm);
+      // fica com o nome "principal" (sem "Amazon Channel") e a melhor posição
+      if(!o||pri<o.pri||(/amazon channel|apple tv channel/i.test(o.name)&&!/amazon channel|apple tv channel/i.test(p.provider_name)))map.set(nm,{id:p.provider_id,name:p.provider_name.replace(/ (Amazon|Apple TV) Channel$/i,''),logo:p.logo_path,pri:Math.min(pri,o?o.pri:999)});
     }
-    const list=[...map.values()].sort((x,y)=>x.pri-y.pri).slice(0,36);
-    $('#provPick').innerHTML=list.map(p=>`<button class="chip pick${mine(p.name)?' on':''}" data-act="pick" data-id="${p.id}" data-name="${esc(p.name)}">${p.logo?`<img src="${IMG}w45${esc(p.logo)}" alt="">`:''}${esc(p.name)}</button>`).join('');
+    PROVS=[...map.values()].sort((x,y)=>x.pri-y.pri);
+    renderProvPick();
   }catch(e){$('#provPick').innerHTML=`<span class="muted">Não consegui carregar: ${esc(e.message)}</span>`}
 }
+function renderProvPick(){
+  if(!PROVS.length)return;
+  const q=fold($('#provQ').value.trim());
+  let list=q?PROVS.filter(p=>fold(p.name).includes(q)):PROV_ALL?PROVS:[...PROVS.filter(p=>mine(p.name)),...PROVS.filter(p=>!mine(p.name)).slice(0,30)];
+  $('#provPick').innerHTML=(list.length?list.map(p=>`<button class="chip pick${mine(p.name)?' on':''}" data-act="pick" data-id="${p.id}" data-name="${esc(p.name)}">${p.logo?`<img src="${IMG}w45${esc(p.logo)}" alt="">`:''}${esc(p.name)}</button>`).join(''):`<span class="muted">Nenhum streaming com "${esc($('#provQ').value)}".</span>`)+
+    (!q&&!PROV_ALL&&PROVS.length>list.length?`<button class="chip" data-act="provAll">➕ Ver todos (${PROVS.length})</button>`:'');
+}
+$('#provQ').addEventListener('input',renderProvPick);
 $('#key').value=S.key;
 $('#fKey').addEventListener('submit',async e=>{
   e.preventDefault();S.key=$('#key').value.trim();save();
@@ -1176,6 +1188,7 @@ document.addEventListener('click',e=>{
   else if(act==='rate'){const r=b.dataset.r;closeModal();if(r==='love'){if(!isFav(uid))toggleFav(uid);renderList();toast('❤️ Que bom! Vou indicar mais coisas assim.')}else if(r==='ok'||r==='bad')react(uid,r);else{renderList();toast('✅ Foi para Assistidos')}}
   else if(act==='ep'){const m=S.list.find(x=>x.uid===uid);if(m){const d=b.dataset.d;if(d==='s'){m.season=(m.season||1)+1;m.ep=1}else if(d==='-s'){m.season=Math.max(1,(m.season||1)-1)}else if(d==='-1'){m.ep=Math.max(1,(m.ep||1)-1)}else m.ep=(m.ep||1)+1;save();renderList()}}
   else if(act==='rm'){const prev=listItem(uid);S.list=S.list.filter(x=>x.uid!==uid);save();syncBtns(uid);rerenderAll();if(prev)toast(`✕ Saiu da lista: ${prev.title}`,()=>{S.list.unshift(prev);save();syncBtns(uid);rerenderAll()})}
+  else if(act==='provAll'){PROV_ALL=true;renderProvPick()}
   else if(act==='pick'){
     const id=+b.dataset.id,name=b.dataset.name,i=S.myProv.findIndex(p=>base(p.name)===base(name));
     if(i>-1)S.myProv.splice(i,1);else S.myProv.push({id,name});
@@ -1222,7 +1235,7 @@ const SHARE_TXT='🎬 Radar de Filmes: marca o que você curte e ele indica film
 $('#waShare').href='https://wa.me/?text='+encodeURIComponent(SHARE_TXT+'\n'+SITE);
 async function copyText(t,msg){try{await navigator.clipboard.writeText(t)}catch{const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();document.execCommand('copy');x.remove()}toast(msg)}
 // ---------- atualização automática: ao abrir ou voltar para o app, pega a versão nova sozinho ----------
-const APP_VERSION='2026.12.13-1331';
+const APP_VERSION='2026.12.13-1549';
 let swReg=null;
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').then(r=>swReg=r).catch(()=>{});
 const busyTyping=()=>{const a=document.activeElement;return!$('#modal').hidden||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value)};
