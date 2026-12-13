@@ -358,6 +358,7 @@ nav button{white-space:nowrap}
       <button class="btn alt" data-act="copyList">📋 Copiar lista</button>
       <button class="btn alt" data-act="dlList">⬇️ Baixar .txt</button>
     </div>
+    <div class="chips scroll" id="lGrp"></div>
     <div class="grid" id="list"></div>
   </section>
 
@@ -1034,6 +1035,15 @@ function watchedAll(){
   for(const x of Object.values(S.reac))if((x.r==='ok'||x.r==='bad')&&x.item&&!out.has(x.item.uid))out.set(x.item.uid,{...x.item,watched:true,added:x.at});
   return[...out.values()].sort((a,b)=>(b.added||0)-(a.added||0));
 }
+// gêneros na Lista: mostra só os que existem na visão atual, com a quantidade
+let LGRP=store.get('rf_lgrp','all');
+function grpChips(items){
+  const cnt={};items.forEach(m=>groupsOf(m.genres).forEach(k=>cnt[k]=(cnt[k]||0)+1));
+  if(LGRP!=='all'&&!cnt[LGRP])LGRP='all';
+  const keys=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]);
+  $('#lGrp').innerHTML=keys.length?`<button class="chip${LGRP==='all'?' on':''}" data-act="lgrp" data-k="all">Todos os gêneros</button>`+keys.map(k=>`<button class="chip${LGRP===k?' on':''}" data-act="lgrp" data-k="${k}">${esc(GROUPS[k].n)} <span class="muted">${cnt[k]}</span></button>`).join(''):'';
+  return LGRP==='all'?items:items.filter(m=>groupsOf(m.genres).includes(LGRP));
+}
 function renderList(){
   const f=$('#lFilter').value,pv=$('#lProv').value,lt=$('#lType').value;
   // contagens no seletor
@@ -1042,7 +1052,7 @@ function renderList(){
   [...$('#lFilter').options].forEach(o=>{if(lab[o.value])o.textContent=lab[o.value]});
   $('#lProv').hidden=!!REACT[f];
   if(REACT[f]){
-    const rs=Object.values(S.reac).filter(x=>x.r===f&&x.item&&typePass(x.item,lt)).sort((a,b)=>b.at-a.at),mb=rs.map(x=>({...x.item,prov:PCACHE.get(x.item.uid)}));
+    const rs=Object.values(S.reac).filter(x=>x.r===f&&x.item&&typePass(x.item,lt)).sort((a,b)=>b.at-a.at),mb=grpChips(rs.map(x=>({...x.item,prov:PCACHE.get(x.item.uid)})));
     mb.forEach(m=>ITEMS.set(m.uid,m));
     const tip={maybe:'Títulos que você deixou para pensar. Depois de 30 dias eles podem voltar às indicações.',bad:'Você viu e não gostou. Eles não aparecem nas indicações e afastam títulos parecidos.',ok:'Você viu e achou ok. Não aparecem mais nas indicações.',skip:'Sem interesse. Não aparecem mais nas indicações.'}[f];
     $('#list').innerHTML=mb.length?`<p class="hint" style="grid-column:1/-1;margin:0">${tip} Toque em <b>↩</b> para trazer de volta.</p>`+mb.map(m=>card(m,{hid:f})).join(''):empty(`Nada em ${REACT[f].i} ${REACT[f].n}.`);
@@ -1053,7 +1063,7 @@ function renderList(){
   const provs=new Set();S.list.forEach(m=>m.prov&&m.prov.flat.forEach(x=>provs.add(short(x.name))));
   $('#lProv').innerHTML='<option value="">Qualquer streaming</option>'+[...provs].sort().map(n=>`<option${n===pv?' selected':''}>${esc(n)}</option>`).join('')+`<option value="__none"${pv==='__none'?' selected':''}>Fora do streaming</option>`;
   const st=m=>m.watched?'done':m.stopped?'stopped':m.watching?'watching':'todo';
-  const arr=(f==='done'?watchedAll():S.list).filter(m=>typePass(m,lt)&&(f==='all'||f==='done'||st(m)===f)&&(!pv||(pv==='__none'?!(m.prov&&m.prov.flat.length):m.prov&&m.prov.flat.some(x=>short(x.name)===pv))));
+  const arr=grpChips((f==='done'?watchedAll():S.list).filter(m=>typePass(m,lt)&&(f==='all'||f==='done'||st(m)===f)&&(!pv||(pv==='__none'?!(m.prov&&m.prov.flat.length):m.prov&&m.prov.flat.some(x=>short(x.name)===pv)))));
   arr.forEach(m=>ITEMS.set(m.uid,m));
   {const need=arr.filter(m=>m.prov===undefined&&!PCACHE.has(m.uid)&&listItem(m.uid)).slice(0,30);if(need.length&&KEY())pool(need,4,async m=>{try{await getProv(m)}catch{m.prov=null}setPv(m.uid,m.prov)}).then(save)}
   $('#list').innerHTML=arr.length?arr.map(m=>{if(m.prov===undefined&&PCACHE.has(m.uid))m.prov=PCACHE.get(m.uid);return card(m,{list:1,prov:!!listItem(m.uid)||m.prov!==undefined,watchedView:f==='done'})}).join(''):empty(S.list.length?'Nada com esse filtro.':'Sua lista está vazia. Toque em <b>+ Lista</b> nas indicações.');
@@ -1188,6 +1198,7 @@ document.addEventListener('click',e=>{
   else if(act==='rate'){const r=b.dataset.r;closeModal();if(r==='love'){if(!isFav(uid))toggleFav(uid);renderList();toast('❤️ Que bom! Vou indicar mais coisas assim.')}else if(r==='ok'||r==='bad')react(uid,r);else{renderList();toast('✅ Foi para Assistidos')}}
   else if(act==='ep'){const m=S.list.find(x=>x.uid===uid);if(m){const d=b.dataset.d;if(d==='s'){m.season=(m.season||1)+1;m.ep=1}else if(d==='-s'){m.season=Math.max(1,(m.season||1)-1)}else if(d==='-1'){m.ep=Math.max(1,(m.ep||1)-1)}else m.ep=(m.ep||1)+1;save();renderList()}}
   else if(act==='rm'){const prev=listItem(uid);S.list=S.list.filter(x=>x.uid!==uid);save();syncBtns(uid);rerenderAll();if(prev)toast(`✕ Saiu da lista: ${prev.title}`,()=>{S.list.unshift(prev);save();syncBtns(uid);rerenderAll()})}
+  else if(act==='lgrp'){LGRP=b.dataset.k;store.set('rf_lgrp',LGRP);renderList()}
   else if(act==='provAll'){PROV_ALL=true;renderProvPick()}
   else if(act==='pick'){
     const id=+b.dataset.id,name=b.dataset.name,i=S.myProv.findIndex(p=>base(p.name)===base(name));
@@ -1235,7 +1246,7 @@ const SHARE_TXT='🎬 Radar de Filmes: marca o que você curte e ele indica film
 $('#waShare').href='https://wa.me/?text='+encodeURIComponent(SHARE_TXT+'\n'+SITE);
 async function copyText(t,msg){try{await navigator.clipboard.writeText(t)}catch{const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();document.execCommand('copy');x.remove()}toast(msg)}
 // ---------- atualização automática: ao abrir ou voltar para o app, pega a versão nova sozinho ----------
-const APP_VERSION='2026.12.13-1549';
+const APP_VERSION='2026.12.13-1620';
 let swReg=null;
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').then(r=>swReg=r).catch(()=>{});
 const busyTyping=()=>{const a=document.activeElement;return!$('#modal').hidden||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value)};
