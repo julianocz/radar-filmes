@@ -154,6 +154,73 @@ a.apk{text-decoration:none;display:inline-flex;align-items:center}
 @media(min-width:700px){#modal{place-items:center}.mbox{border-radius:18px}}
 .mbox h3{margin:0;font-size:17px}.mbox textarea{font:16px system-ui;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--ink);min-height:90px;resize:vertical}
 @media(max-width:700px){nav button{font-size:10px}}
+
+/* ===== acabamento profissional (cards, ficha, toque) ===== */
+.card{border-radius:14px;transition:transform .12s ease,border-color .12s}
+.card:active{transform:scale(.985)}
+button.ph{all:unset;box-sizing:border-box;display:block;position:relative;aspect-ratio:2/3;width:100%;background:#060910;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button.ph:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
+.ph .noimg{position:absolute;inset:0;display:grid;place-items:center;padding:12px;text-align:center;color:var(--mut);font-weight:700;background:linear-gradient(160deg,#1d2533,#0b0f17)}
+.tag,.nota{top:8px;font:800 11px system-ui;padding:4px 8px;border-radius:7px;background:rgba(6,9,16,.82);backdrop-filter:blur(4px)}
+.tag{left:8px}.nota{right:8px}
+.bdgs{position:absolute;left:8px;bottom:8px;display:flex;gap:5px}
+.bdgs2{display:flex;gap:6px;margin-top:2px}
+.bdg{width:30px;height:30px;border-radius:50%;background:rgba(6,9,16,.86);display:grid;place-items:center;font-size:15px;border:1px solid rgba(255,255,255,.14);box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.cb{padding:10px 10px 12px;gap:5px}
+.cb h3{font-size:15px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.5em}
+.cb .meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.why{font-size:12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pvm{display:flex;gap:6px;align-items:center;min-height:28px;flex-wrap:nowrap;overflow:hidden}
+.pvm .muted{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pvl{width:28px;height:28px;border-radius:8px;flex:none}.pvl.mine{outline:2px solid var(--ok);outline-offset:1px}
+.pvt{font:700 11px system-ui;padding:4px 7px;border-radius:7px;background:var(--card2);border:1px solid var(--line);white-space:nowrap;flex:none}.pvt.mine{border-color:var(--ok);color:var(--ok)}
+.acts{display:flex;gap:6px;flex-wrap:nowrap;margin-top:auto;padding-top:6px}
+.acts .b{flex:1 1 0;min-width:0;font:700 13px system-ui;min-height:44px;border-radius:11px;padding:8px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acts .b.g,.prog .b.g{flex:0 0 44px;font-size:20px;line-height:1;padding:0}
+.rate{flex:1 1 0;min-width:0;display:grid;place-items:center;font:700 13px system-ui;background:var(--card2);border:1px solid var(--line);border-radius:11px;min-height:44px;white-space:nowrap}
+.prog{order:0;display:flex;flex-wrap:nowrap;align-items:center;gap:6px;width:100%}
+.prog span{flex:1 1 auto;text-align:center;font:800 13px system-ui;color:var(--gold);white-space:nowrap}
+.card.watching{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.b{transition:background .12s,transform .08s}.b:active{transform:scale(.96)}
+.b:focus-visible,.sb:focus-visible,.chip:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+nav button{white-space:nowrap}
+/* ficha */
+.sheet{gap:12px;padding-top:10px}
+.grab{width:42px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 2px}
+.shead{display:flex;gap:14px;align-items:flex-start}
+.shead>img,.shead>.noimg2{width:100px;height:150px;border-radius:12px;object-fit:cover;flex:none;box-shadow:0 8px 20px rgba(0,0,0,.45)}
+.shead .si{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0}
+.shead h3{margin:0;font-size:20px;line-height:1.2}
+.sinfo{font-size:13px;color:var(--gold);line-height:1.4}
+.xb{flex:none;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--card2);color:var(--ink);font-size:16px;cursor:pointer}
+.sprov .prov{gap:6px}.sprov .pv{font-size:13px;padding:4px 8px 4px 4px;border-radius:8px}.sprov .pv img{width:22px;height:22px}
+.syn{margin:0;color:#c3ccdb;font-size:14px;line-height:1.55;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+.syn.open{-webkit-line-clamp:unset;display:block}
+.sheet h4{margin:6px 0 -2px;font:700 13px system-ui;color:var(--mut)}
+.sgrid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:68px;border-radius:14px;border:1px solid var(--line);background:var(--card2);color:var(--ink);cursor:pointer;padding:6px 4px;-webkit-tap-highlight-color:transparent}
+.sb span{font-size:24px;line-height:1}.sb small{font:700 12.5px system-ui;color:var(--ink);text-align:center}
+.sb.sel{border:2px solid var(--acc);background:rgba(255,107,74,.16)}
+.sb:active{transform:scale(.97)}
+.sb.wide{flex-direction:row;min-height:48px;font:700 14px system-ui;gap:8px}
+.step{display:flex;align-items:center;gap:10px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:6px 8px 6px 14px}
+.step span{flex:1;font:700 14px system-ui}.step b{min-width:30px;text-align:center;font-size:18px;color:var(--gold)}
+.step button{width:44px;height:44px;border-radius:11px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:22px;cursor:pointer}
+.sfoot{display:flex;gap:8px;margin-top:2px}.sfoot .btn{flex:1;text-decoration:none;display:inline-flex;justify-content:center;align-items:center;min-height:48px}
+@media(max-width:360px){.acts .b{font-size:12px}.cb h3{font-size:14px}}
+@media(max-width:480px){.top h1{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+#tab-lista .bar .btn,#tab-gostei .bar .btn{min-height:42px;padding:8px 10px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chips.scroll{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin-inline:-14px;padding:2px 14px 6px;scroll-snap-type:x proximity}
+.chips.scroll::-webkit-scrollbar{display:none}.chips.scroll .chip{flex:none;scroll-snap-align:start;min-height:40px}
+@media(max-width:700px){
+  #tab-recs .bar,#tab-lista .bar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  #tab-recs .bar .lbl{flex-direction:column;align-items:stretch;gap:3px;font-size:12px}
+  #tab-recs .bar select,#tab-lista .bar select{width:100%;min-width:0}
+  #tab-recs .bar>label:not(.lbl){grid-column:1/-1;min-height:40px}
+  #tab-lista .bar .btn{width:100%}
+}
+.bar select{max-width:100%}
+.lbl select{min-width:0}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -207,7 +274,7 @@ a.apk{text-decoration:none;display:inline-flex;align-items:center}
   <section class="tab" id="tab-recs">
     <div class="seg" role="tablist"><button data-act="mode" data-m="recs" class="on">✨ Para você</button><button data-act="mode" data-m="news">🆕 Lançamentos</button></div>
     <div id="newsPane" hidden>
-      <div class="chips" id="nSrc">
+      <div class="chips scroll" id="nSrc">
         <button class="chip on" data-act="nsrc" data-s="stream">📺 Chegou no streaming</button>
         <button class="chip" data-act="nsrc" data-s="cinema">🍿 Nos cinemas</button>
         <button class="chip" data-act="nsrc" data-s="soon">📅 Em breve</button>
@@ -255,8 +322,8 @@ a.apk{text-decoration:none;display:inline-flex;align-items:center}
       </select></label>
       <label><input type="checkbox" id="onlyMine"> Só nos streamings que eu assino</label>
     </div>
-    <div class="chips" id="pvChips"></div>
-    <div class="chips" id="grpChips"></div>
+    <div class="chips scroll" id="pvChips"></div>
+    <div class="chips scroll" id="grpChips"></div>
     <div class="grid" id="recs"></div>
     </div>
   </section>
@@ -268,8 +335,8 @@ a.apk{text-decoration:none;display:inline-flex;align-items:center}
       <select id="lFilter"><option value="todo">🍿 Para assistir</option><option value="watching">▶️ Assistindo</option><option value="maybe">🤷 Talvez</option><option value="done">✅ Assistidos</option><option value="all">Todos da lista</option><option value="bad">👎 Não gostei</option><option value="ok">😐 Achei ok</option><option value="skip">🚫 Sem interesse</option></select>
       <select id="lType" aria-label="Tipo"><option value="all">Todos os tipos</option><option value="movie">🎬 Filmes (com atores)</option><option value="tv">📺 Séries (com atores)</option><option value="anim">🎨 Desenhos e animes</option><option value="anime">🎌 Só animes</option></select>
       <select id="lProv"><option value="">Qualquer streaming</option></select>
-      <button class="btn alt" data-act="refreshList">🔄 Atualizar streamings</button>
-      <button class="btn" data-act="groupList">💬 Mandar para os amigos</button>
+      <button class="btn alt" data-act="refreshList">🔄 Streamings</button>
+      <button class="btn" data-act="groupList">💬 Para amigos</button>
       <button class="btn alt" data-act="shareList">📤 Compartilhar</button>
       <button class="btn alt" data-act="copyList">📋 Copiar lista</button>
       <button class="btn alt" data-act="dlList">⬇️ Baixar .txt</button>
@@ -476,31 +543,37 @@ const hasMine=p=>!!p&&p.flat.some(x=>mine(x.name));
 const provText=p=>!p?'sem streaming no BR':p.flat.length?p.flat.map(x=>short(x.name)).join(', '):(p.rent.length||p.buy.length)?'só aluguel/compra':'sem streaming no BR';
 
 // ---------- cards ----------
+const listItem=uid=>S.list.find(x=>x.uid===uid);
+function stateOf(m){const l=listItem(m.uid),r=S.reac[m.uid];return{fav:isFav(m.uid),l,ls:l?(l.watched?'done':l.watching?'watching':'todo'):null,r:r&&r.r}}
+function badges(st){const b=[];if(st.fav)b.push(['❤️','Gostei']);
+  if(st.ls==='todo')b.push(['🍿','Quero ver']);else if(st.ls==='watching')b.push(['▶️','Assistindo']);else if(st.ls==='done'&&!st.fav)b.push(['✅','Assistido']);
+  if(st.r&&!st.fav)b.push([REACT[st.r].i,REACT[st.r].n]);
+  return b.map(([i,t])=>`<span class="bdg" title="${t}" aria-label="${t}">${i}</span>`).join('')}
+function provMini(p){
+  if(p===undefined)return'<span class="muted">Buscando streaming…</span>';
+  if(!p||!p.flat.length)return`<span class="muted">${p&&(p.rent.length||p.buy.length)?'💰 Só aluguel/compra':'Sem streaming no Brasil'}</span>`;
+  const s=[...p.flat].sort((a,b)=>mine(b.name)-mine(a.name));
+  return s.slice(0,4).map(x=>{const n=esc(short(x.name)),m=mine(x.name)?' mine':'';return x.logo?`<img class="pvl${m}" src="${IMG}w92${esc(x.logo)}" alt="${n}" title="${n}">`:`<span class="pvt${m}">${n.slice(0,12)}</span>`}).join('')+(s.length>4?`<span class="pvt">+${s.length-4}</span>`:'');
+}
+function setPv(uid,p){$$(`[data-pv="${uid}"]`).forEach(el=>el.innerHTML=el.classList.contains('pvm')?provMini(p):provHTML(p))}
 function card(m,o={}){
   ITEMS.set(m.uid,m);
-  const g=groupsOf(m.genres).filter(k=>k!=='animacao').slice(0,2).map(k=>GROUPS[k].n).join(' · ');
-  const fav=isFav(m.uid),inl=inList(m.uid);
-  let acts=`<button class="b fav${fav?' on':''}" data-act="fav" data-uid="${m.uid}">${fav?'❤️ Gostei':'🤍 Gostei'}</button>`;
-  if(o.list){
-    const rmB=`<button class="b g" data-act="rm" data-uid="${m.uid}" title="Tirar da lista">✕</button>`;
-    if(m.watched){const fv=isFav(m.uid),rc=S.reac[m.uid];
-      acts=`<button class="b g fav${fv?' on':''}" data-act="fav" data-uid="${m.uid}" title="Gostei">${fv?'❤️':'🤍'}</button>${!fv&&!rc?`<button class="b main" data-act="rate1" data-uid="${m.uid}">⭐ Avaliar</button>`:''}<button class="b g" data-act="lstate" data-s="todo" data-uid="${m.uid}" title="Voltar para Para assistir (rever)">↩</button>${rmB}`}
-    else if(m.watching)acts=`<button class="b on2 main" data-act="lstate" data-s="done" data-uid="${m.uid}">✓ Terminei</button><button class="b g" data-act="lstate" data-s="todo" data-uid="${m.uid}" title="Parar (voltar para Para assistir)">⏸</button>${rmB}`;
-    else acts=`<button class="b main" data-act="lstate" data-s="watching" data-uid="${m.uid}">▶️ Assistindo</button><button class="b g" data-act="lstate" data-s="done" data-uid="${m.uid}" title="Já vi">✓</button>${rmB}`;
-    if(m.watching&&!m.watched&&m.type==='tv')acts=`<div class="prog"><span>📍 T${m.season||1} · E${m.ep||1}</span><button class="b" data-act="ep" data-d="1" data-uid="${m.uid}">+1 ep</button><button class="b" data-act="ep" data-d="s" data-uid="${m.uid}">+1 temp</button></div>`+acts;
-  }else{
-    acts+=`<button class="b${inl?' on2':''}" data-act="list" data-uid="${m.uid}">${inl?'✓ Na lista':'+ Lista'}</button>`;
-    if(o.hid)acts=`<button class="b fav${fav?' on':''}" data-act="fav" data-uid="${m.uid}">${fav?'❤️':'🤍'}</button>`+(o.hid==='maybe'?`<button class="b${inl?' on2':''}" data-act="list" data-uid="${m.uid}">${inl?'✓ Lista':'+ Lista'}</button>`:'')+`<button class="b" data-act="unreact" data-uid="${m.uid}" title="Trazer de volta às indicações">↩ Voltar</button><button class="b g" data-act="more1" data-uid="${m.uid}" title="Mudar a marcação" aria-label="Mudar a marcação">⋯</button>`;
-    else if((o.rec||o.search)&&!fav)acts+=`<button class="b g" data-act="more1" data-uid="${m.uid}" title="Mais opções: achei ok, não gostei, talvez, sem interesse" aria-label="Mais opções">⋯</button>`;
-  }
-  return`<article class="card${o.list&&m.watched?' done':''}${o.list&&m.watching&&!m.watched?' watching':''}">
-    <div class="ph">${m.poster?`<img loading="lazy" src="${IMG}w342${esc(m.poster)}" alt="">`:`<div class="noimg">${esc(m.title)}</div>`}
-      <span class="tag">${kindOf(m)}</span>${m.vote?`<span class="nota">★ ${m.vote.toFixed(1)}</span>`:''}<button class="pshare" data-act="share1" data-uid="${m.uid}" title="Indicar para os amigos" aria-label="Indicar para os amigos">💬</button></div>
-    <div class="cb">${S.reac[m.uid]&&!o.hid?`<div class="meta">${REACT[S.reac[m.uid].r].i} ${REACT[S.reac[m.uid].r].n}</div>`:''}<h3>${esc(m.title)}</h3><div class="meta">${esc(m.year||'—')}${g?' · '+esc(g):''}</div>${awHTML(m)}
+  const st=stateOf(m),g=(groupsOf(m.genres).filter(k=>k!=='animacao').map(k=>GROUPS[k].n)[0])||'';
+  const more=`<button class="b g" data-act="open" data-uid="${m.uid}" aria-label="Mais opções de ${esc(m.title)}" title="Mais opções">⋯</button>`;
+  let acts;
+  if(o.hid)acts=`<button class="b" data-act="unreact" data-uid="${m.uid}">↩ Voltar</button>${more}`;
+  else if(o.list&&st.ls==='watching')acts=`<button class="b on2" data-act="lstate" data-s="done" data-uid="${m.uid}">✓ Terminei</button>${more}`;
+  else if(o.list&&st.ls==='todo')acts=`<button class="b" data-act="lstate" data-s="watching" data-uid="${m.uid}">▶️ Assistir</button>${more}`;
+  else if(o.list&&(st.ls==='done'||o.watchedView))acts=(st.fav?`<span class="rate">❤️ Gostei</span>`:st.r==='ok'?`<span class="rate">😐 Achei ok</span>`:st.r==='bad'?`<span class="rate">👎 Não gostei</span>`:`<button class="b" data-act="rate1" data-uid="${m.uid}">⭐ Avaliar</button>`)+more;
+  else acts=`<button class="b fav${st.fav?' on':''}" data-act="fav" data-uid="${m.uid}" aria-pressed="${st.fav}">${st.fav?'❤️ Gostei':'🤍 Gostei'}</button><button class="b${st.l?' on2':''}" data-act="list" data-uid="${m.uid}" aria-pressed="${!!st.l}">${st.l?'✓ Na lista':'＋ Lista'}</button>`;
+  const prog=o.list&&st.ls==='watching'&&m.type==='tv'?`<div class="prog"><button class="b g" data-act="ep" data-d="-1" data-uid="${m.uid}" aria-label="Episódio anterior">−</button><span>T${m.season||1} · E${m.ep||1}</span><button class="b g" data-act="ep" data-d="1" data-uid="${m.uid}" aria-label="Próximo episódio">＋</button></div>`:'';
+  return`<article class="card${o.list&&st.ls==='watching'?' watching':''}">
+    <button class="ph" data-act="open" data-uid="${m.uid}" aria-label="Abrir ${esc(m.title)}">${m.poster?`<img loading="lazy" src="${IMG}w342${esc(m.poster)}" alt="">`:`<span class="noimg">${esc(m.title)}</span>`}
+      <span class="tag">${kindOf(m)}</span>${m.vote?`<span class="nota">★ ${(+m.vote).toFixed(1)}</span>`:''}<span class="bdgs">${badges(st)}</span></button>
+    <div class="cb"><h3>${esc(m.title)}</h3><div class="meta">${esc(m.year||'—')}${g?' · '+esc(g):''}</div>${awHTML(m)}
       ${o.rec&&m.reason?`<div class="why">${esc(m.reason)}</div>`:''}
-      ${o.prov?`<div data-pv="${m.uid}">${provHTML(m.prov)}</div>`:''}
-      ${m.overview?`<details><summary>Sinopse</summary><p>${esc(m.overview)}</p></details>`:''}
-      <div class="acts${o.list?' l':''}">${acts}</div></div></article>`;
+      ${o.prov?`<div class="pvm" data-pv="${m.uid}">${provMini(m.prov)}</div>`:''}${prog}
+      <div class="acts">${acts}</div></div></article>`;
 }
 const empty=t=>`<div class="empty">${t}</div>`;
 function syncBtns(uid){
@@ -547,16 +620,48 @@ function applyType(pr,t,ft){
 }
 const REACT={ok:{i:'😐',n:'Achei ok'},bad:{i:'👎',n:'Não gostei'},maybe:{i:'🤷',n:'Talvez'},skip:{i:'🚫',n:'Sem interesse'}};
 const LEGEND=[
- ['Nos cards',[['❤️ / 🤍','Gostei / ainda não. O que você gosta puxa indicações parecidas'],['+ Lista / ✓','Pôr na sua lista para assistir / já está na lista'],['⋯','Mais opções: 😐 Achei ok, 👎 Não gostei, 🤷 Talvez, 🚫 Sem interesse'],['💬','Indicar para os amigos (mural)'],['★ 7.8','Nota no TMDB'],['🎯 85%','Quanto combina com o seu gosto'],['🏆 / 🎖️','Oscars (filmes) ou Emmys (séries) ganhos / indicações']]],
- ['Reações',[['😐','Achei ok: some das indicações, sem mudar seu gosto'],['👎','Não gostei: some e o app evita parecidos'],['🤷','Talvez: vai para a prateleira Talvez (volta em 30 dias)'],['🚫','Sem interesse: some de vez'],['↩','Trazer de volta / desfazer']]],
- ['Minha lista',[['🍿','Para assistir'],['▶️','Assistindo agora'],['📍 T2 · E4','Onde você parou na série (+1 ep / +1 temp)'],['✓ Terminei','Vai para Assistidos e pergunta o que achou'],['⏸','Parar: volta para Para assistir'],['⭐ Avaliar','Dizer o que achou de algo que já assistiu'],['✅','Assistidos'],['✕','Tirar da lista']]],
- ['Streaming',[['Borda verde','Streaming que você assina (marque em Ajustes)'],['+2','Mais streamings onde também está'],['💰','Só aluguel ou compra']]],
+ ['Nos cards',[['Toque no pôster','Abre a ficha com tudo: avaliar, lista, onde assistir, sinopse e indicar aos amigos'],['⋯','Mais opções (abre a mesma ficha)'],['❤️ / 🤍 Gostei','Já vi e gostei / ainda não. O que você gosta puxa indicações parecidas'],['＋ Lista / ✓ Na lista','Quero ver / já está na sua lista'],['★ 7.8','Nota no TMDB'],['🎯 85%','Quanto combina com o seu gosto'],['🏆 / 🎖️','Oscars (filmes) ou Emmys (séries) ganhos / indicações']]],
+ ['Bolinhas no pôster',[['❤️','Você gostou'],['🍿','Está na lista: quero ver'],['▶️','Assistindo agora'],['✅','Já assistido'],['😐 👎','Achei ok / não gostei'],['🤷 🚫','Talvez / sem interesse']]],
+ ['Na ficha',[['❤️ 😐 👎','Já assistiu? Gostei, achei ok ou não gostei. 👎 faz o app evitar parecidos'],['＋ 🤷 🚫','Ainda não viu? Quero ver, talvez (volta em 30 dias) ou sem interesse'],['🍿 ▶️ ✅','Etapa na sua lista: quero ver, assistindo, assistido'],['− T · E ＋','Temporada e episódio em que você parou'],['↩','Tirar a marcação / desfazer']]],
+ ['Minha lista',[['▶️ Assistir','Começar a ver'],['✓ Terminei','Vai para Assistidos e pergunta o que achou'],['⭐ Avaliar','Dizer o que achou de algo que já viu'],['✅ Assistidos','Tudo o que você já viu: terminados, ❤️, 😐 e 👎']]],
+ ['Streaming',[['Logo com borda verde','Streaming que você assina (marque em Ajustes)'],['+2','Mais streamings onde também está'],['💰','Só aluguel ou compra']]],
  ['Menu de baixo',[['🔎','Buscar títulos'],['❤️','Seus favoritos e seu gosto'],['✨','Indicações para você e 🆕 Lançamentos'],['📋','Sua lista'],['💬','Mural com os amigos'],['👥','Aprovar pessoas e convites (só você)'],['⚙️','Ajustes, compartilhar, instalar']]]
 ];
 function openLegend(){
   $('#modal').innerHTML=`<div class="mbox leg" role="dialog" aria-label="Legenda"><h3>❔ O que é cada ícone</h3>${LEGEND.map(([t,rows])=>`<h4>${t}</h4><dl>${rows.map(([i,d])=>`<dt>${i}</dt><dd>${d}</dd>`).join('')}</dl>`).join('')}
     <button class="btn" data-act="mclose" style="margin-top:8px">Entendi</button></div>`;
   $('#modal').hidden=false;store.set('rf_legend_seen',1);
+}
+// ---------- ficha do título (abre ao tocar no pôster ou no ⋯) ----------
+let SHEET=null;
+function findItem(uid){return ITEMS.get(uid)||listItem(uid)||S.favs.find(f=>f.uid===uid)||(S.reac[uid]&&S.reac[uid].item)||null}
+function openSheet(uid){SHEET=uid;renderSheet();$('#modal').hidden=false}
+function renderSheet(){
+  const uid=SHEET,m=findItem(uid);if(!m)return;ITEMS.set(uid,m);
+  if(m.prov===undefined&&PCACHE.has(uid))m.prov=PCACHE.get(uid);
+  if(m.prov===undefined&&KEY()&&!m._pv){m._pv=1;getProv(m).catch(()=>{m.prov=null}).then(()=>{if(SHEET===uid&&$('#modal .sheet'))renderSheet()})}
+  if(!m.overview&&KEY()&&!m._det&&m.id){m._det=1;api(`${m.type}/${m.id}`).then(d=>{m.overview=d.overview||'';if(!m.vote)m.vote=d.vote_average||0;if(!m.votes)m.votes=d.vote_count||0;if(!m.poster)m.poster=d.poster_path||'';if(!m.genres||!m.genres.length)m.genres=(d.genres||[]).map(x=>x.id);if(!m.year)m.year=(d.release_date||d.first_air_date||'').slice(0,4);if(SHEET===uid&&$('#modal .sheet'))renderSheet()}).catch(()=>{})}
+  const st=stateOf(m),l=st.l,g=groupsOf(m.genres).map(k=>GROUPS[k].n).join(' · '),a=aw(m),pr=profile();
+  const B=(act,extra,ic,label,on)=>`<button class="sb${on?' sel':''}" data-act="${act}" data-uid="${uid}" ${extra} aria-pressed="${!!on}"><span>${ic}</span><small>${label}</small></button>`;
+  const info=[m.vote?`★ ${(+m.vote).toFixed(1)}${m.votes?` <span class="muted">(${m.votes>=1000?(m.votes/1000).toFixed(1).replace('.',',')+' mil':m.votes} votos)</span>`:''}`:'',S.favs.length?`🎯 Combina ${matchPct(m,pr)}%`:'',a&&(a[0]||a[1])?`${m.type==='movie'?'🏆 Oscar':'🏆 Emmy'}: ${a[0]} · 🎖️ ${a[1]}`:''].filter(Boolean).map(x=>`<div>${x}</div>`).join('');
+  let lista;
+  if(l){
+    lista=`<div class="sgrid3">${B('lstate','data-s="todo"','🍿','Quero ver',st.ls==='todo')}${B('lstate','data-s="watching"','▶️','Assistindo',st.ls==='watching')}${B('lstate','data-s="done"','✅','Assistido',st.ls==='done')}</div>`+
+      (m.type==='tv'&&st.ls==='watching'?`<div class="step"><span>Temporada</span><button data-act="ep" data-d="-s" data-uid="${uid}" aria-label="Temporada anterior">−</button><b>${l.season||1}</b><button data-act="ep" data-d="s" data-uid="${uid}" aria-label="Próxima temporada">＋</button></div>
+        <div class="step"><span>Episódio</span><button data-act="ep" data-d="-1" data-uid="${uid}" aria-label="Episódio anterior">−</button><b>${l.ep||1}</b><button data-act="ep" data-d="1" data-uid="${uid}" aria-label="Próximo episódio">＋</button></div>`:'')+
+      `<button class="sb wide" data-act="rm" data-uid="${uid}">✕ Tirar da lista</button>`;
+  }else lista=`<div class="sgrid3">${B('list','','＋','Quero ver',false)}${B('react','data-r="maybe"','🤷','Talvez',st.r==='maybe')}${B('react','data-r="skip"','🚫','Sem interesse',st.r==='skip')}</div>`;
+  $('#modal').innerHTML=`<div class="mbox sheet" role="dialog" aria-label="${esc(m.title)}"><div class="grab"></div>
+    <div class="shead">${m.poster?`<img src="${IMG}w342${esc(m.poster)}" alt="">`:`<div class="noimg2">${esc(m.title)}</div>`}
+      <div class="si"><h3>${esc(m.title)}</h3><div class="meta">${esc(m.year||'—')} · ${kindOf(m)}</div>${g?`<div class="meta">${esc(g)}</div>`:''}${info?`<div class="sinfo">${info}</div>`:''}<div class="bdgs2">${badges(st)}</div></div>
+      <button class="xb" data-act="mclose" aria-label="Fechar">✕</button></div>
+    <div class="sprov" data-pv="${uid}">${provHTML(m.prov)}</div>
+    ${m.overview?`<p class="syn" data-act="synx" title="Toque para ler tudo">${esc(m.overview)}</p>`:''}
+    <h4>Já assistiu? O que achou</h4>
+    <div class="sgrid3">${B('sfav','','❤️','Gostei',st.fav)}${B('react','data-r="ok"','😐','Achei ok',st.r==='ok')}${B('react','data-r="bad"','👎','Não gostei',st.r==='bad')}</div>
+    <h4>${l?'Na sua lista':'Ainda não assistiu?'}</h4>${lista}
+    ${st.r?`<button class="sb wide" data-act="unreact" data-uid="${uid}">↩ Tirar a marcação “${REACT[st.r].n}”</button>`:''}
+    <div class="sfoot"><button class="btn" data-act="share1" data-uid="${uid}">💬 Indicar</button>${m.prov&&m.prov.link?`<a class="btn alt" href="${esc(m.prov.link)}" target="_blank" rel="noopener">📺 Onde assistir</a>`:''}</div></div>`;
 }
 function openRate(uid){
   const m=ITEMS.get(uid)||S.list.find(x=>x.uid===uid);if(!m)return;ITEMS.set(uid,ITEMS.get(uid)||m);
@@ -576,11 +681,12 @@ function openReact(uid){
 }
 function rerenderAll(){const t=$('section.tab.on');if(!t)return;const id=t.id.replace('tab-','');if(id==='recs'){renderRecs();renderNews()}else if(id==='lista')renderList();else if(id==='gostei')renderFavs()}
 function react(uid,r){
-  const m=ITEMS.get(uid);if(!m)return;const prev=S.reac[uid];
+  const m=findItem(uid);if(!m)return;const prev=S.reac[uid],fi=S.favs.findIndex(f=>f.uid===uid),prevFav=fi>-1&&r!=='maybe'?S.favs[fi]:null;
+  if(prevFav)S.favs.splice(fi,1);
   S.reac[uid]={r,at:Date.now(),item:itemLite(m)};
   if((r==='ok'||r==='bad')){const l=S.list.find(x=>x.uid===uid);if(l){l.watched=true;l.watching=false}}
   save();closeModal();rerenderAll();
-  toast(`${REACT[r].i} ${REACT[r].n}: ${m.title}`,()=>{if(prev)S.reac[uid]=prev;else delete S.reac[uid];save();rerenderAll();toast('Desfeito')});
+  toast(`${REACT[r].i} ${REACT[r].n}: ${m.title}`,()=>{if(prev)S.reac[uid]=prev;else delete S.reac[uid];if(prevFav&&!isFav(uid))S.favs.push(prevFav);save();syncBtns(uid);rerenderAll();toast('Desfeito')});
 }
 function unreact(uid){const prev=S.reac[uid];if(!prev)return;delete S.reac[uid];save();rerenderAll();toast('Voltou para as indicações',()=>{S.reac[uid]=prev;save();rerenderAll()})}
 function renderFavs(){
@@ -650,7 +756,7 @@ async function genRecs(){
     S.recs.forEach(m=>{if(PCACHE.has(m.uid))m.prov=PCACHE.get(m.uid)});
     renderRecs();
     let k=0;st('Verificando em qual streaming está passando…');
-    await pool(S.recs,6,async m=>{try{await getProv(m)}catch{m.prov=null}const el=$(`[data-pv="${m.uid}"]`);if(el)el.innerHTML=provHTML(m.prov);st(`Verificando streamings… ${++k}/${S.recs.length}`)});
+    await pool(S.recs,6,async m=>{try{await getProv(m)}catch{m.prov=null}setPv(m.uid,m.prov);st(`Verificando streamings… ${++k}/${S.recs.length}`)});
     store.set('rf_recs',S.recs);renderRecs();
     st(`${S.recs.length} indicações com base em ${n} favorito${n>1?'s':''}.`);
     if((S.pv.size||S.grp!=='all'||$('#fType').value!=='all'||!['all',...AWARD_SHOW].includes($('#fShow').value))&&recVisible()<12)await loadMore();
@@ -833,7 +939,7 @@ async function loadNews(more){
       box.items.push(m);added.push(m);
     }
     NBUSY.delete(src);renderNews();
-    if(src==='stream'||src==='onair'){let c=0;await pool(added,6,async m=>{try{await getProv(m)}catch{m.prov=null}$$(`[data-pv="${m.uid}"]`).forEach(el=>el.innerHTML=provHTML(m.prov));if(++c%12===0)st(`Verificando streamings… ${c}/${added.length}`)});renderNews()}
+    if(src==='stream'||src==='onair'){let c=0;await pool(added,6,async m=>{try{await getProv(m)}catch{m.prov=null}setPv(m.uid,m.prov);if(++c%12===0)st(`Verificando streamings… ${c}/${added.length}`)});renderNews()}
     st(added.length?'':'Não achei mais lançamentos aqui.');
   }catch(e){box.page=p0-1;st('Erro: '+e.message)}
   finally{NBUSY.delete(src);renderNews()}
@@ -898,11 +1004,19 @@ async function toggleList(uid){
   else toast(`📋 ${m.title} na sua lista`);
   if(e.prov===undefined){try{e.prov=await getProv(e)}catch{e.prov=null}save()}
 }
+// Assistidos = tudo que você já viu: terminados da lista + ❤️ Gostei + 😐 Achei ok + 👎 Não gostei
+function watchedAll(){
+  const out=new Map();
+  for(const m of S.list)if(m.watched)out.set(m.uid,m);
+  for(const f of S.favs)if(!out.has(f.uid))out.set(f.uid,{...f,watched:true,added:f.added||0});
+  for(const x of Object.values(S.reac))if((x.r==='ok'||x.r==='bad')&&x.item&&!out.has(x.item.uid))out.set(x.item.uid,{...x.item,watched:true,added:x.at});
+  return[...out.values()].sort((a,b)=>(b.added||0)-(a.added||0));
+}
 function renderList(){
   const f=$('#lFilter').value,pv=$('#lProv').value,lt=$('#lType').value;
   // contagens no seletor
   const cnt=r=>Object.values(S.reac).filter(x=>x.r===r).length;
-  const lab={todo:`🍿 Para assistir (${S.list.filter(x=>!x.watched&&!x.watching).length})`,watching:`▶️ Assistindo (${S.list.filter(x=>x.watching&&!x.watched).length})`,maybe:`🤷 Talvez (${cnt('maybe')})`,done:`✅ Assistidos (${S.list.filter(x=>x.watched).length})`,all:`Todos da lista (${S.list.length})`,bad:`👎 Não gostei (${cnt('bad')})`,ok:`😐 Achei ok (${cnt('ok')})`,skip:`🚫 Sem interesse (${cnt('skip')})`};
+  const lab={todo:`🍿 Para assistir (${S.list.filter(x=>!x.watched&&!x.watching).length})`,watching:`▶️ Assistindo (${S.list.filter(x=>x.watching&&!x.watched).length})`,maybe:`🤷 Talvez (${cnt('maybe')})`,done:`✅ Assistidos (${watchedAll().length})`,all:`Todos da lista (${S.list.length})`,bad:`👎 Não gostei (${cnt('bad')})`,ok:`😐 Achei ok (${cnt('ok')})`,skip:`🚫 Sem interesse (${cnt('skip')})`};
   [...$('#lFilter').options].forEach(o=>{if(lab[o.value])o.textContent=lab[o.value]});
   $('#lProv').hidden=!!REACT[f];
   if(REACT[f]){
@@ -917,9 +1031,10 @@ function renderList(){
   const provs=new Set();S.list.forEach(m=>m.prov&&m.prov.flat.forEach(x=>provs.add(short(x.name))));
   $('#lProv').innerHTML='<option value="">Qualquer streaming</option>'+[...provs].sort().map(n=>`<option${n===pv?' selected':''}>${esc(n)}</option>`).join('')+`<option value="__none"${pv==='__none'?' selected':''}>Fora do streaming</option>`;
   const st=m=>m.watched?'done':m.watching?'watching':'todo';
-  const arr=S.list.filter(m=>typePass(m,lt)&&(f==='all'||st(m)===f)&&(!pv||(pv==='__none'?!(m.prov&&m.prov.flat.length):m.prov&&m.prov.flat.some(x=>short(x.name)===pv))));
+  const arr=(f==='done'?watchedAll():S.list).filter(m=>typePass(m,lt)&&(f==='all'||f==='done'||st(m)===f)&&(!pv||(pv==='__none'?!(m.prov&&m.prov.flat.length):m.prov&&m.prov.flat.some(x=>short(x.name)===pv))));
   arr.forEach(m=>ITEMS.set(m.uid,m));
-  $('#list').innerHTML=arr.length?arr.map(m=>card(m,{list:1,prov:1})).join(''):empty(S.list.length?'Nada com esse filtro.':'Sua lista está vazia. Toque em <b>+ Lista</b> nas indicações.');
+  {const need=arr.filter(m=>m.prov===undefined&&!PCACHE.has(m.uid)&&listItem(m.uid)).slice(0,30);if(need.length&&KEY())pool(need,4,async m=>{try{await getProv(m)}catch{m.prov=null}setPv(m.uid,m.prov)}).then(save)}
+  $('#list').innerHTML=arr.length?arr.map(m=>{if(m.prov===undefined&&PCACHE.has(m.uid))m.prov=PCACHE.get(m.uid);return card(m,{list:1,prov:!!listItem(m.uid)||m.prov!==undefined,watchedView:f==='done'})}).join(''):empty(S.list.length?'Nada com esse filtro.':'Sua lista está vazia. Toque em <b>+ Lista</b> nas indicações.');
   syncBtns('');
 }
 $('#lType').value=store.get('rf_ltype','all');
@@ -983,6 +1098,7 @@ function showTab(t){
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;
   const{act,uid}=b.dataset;
+  if(SHEET&&['fav','sfav','list','lstate','ep','rm','unreact'].includes(act))setTimeout(()=>{if(SHEET&&!$('#modal').hidden&&$('#modal .sheet'))renderSheet()},0);
   if(act==='tab')showTab(b.dataset.tab);
   else if(act==='fav')toggleFav(uid);
   else if(act==='list')toggleList(uid);
@@ -997,7 +1113,9 @@ document.addEventListener('click',e=>{
   else if(act==='grp'){S.grp=b.dataset.k;renderRecs();
     if(S.grp!=='all'&&recVisible()<12)exploreGenre(S.grp)}
   else if(act==='more')loadMore();
-  else if(act==='more1')openReact(uid);
+  else if(act==='more1'||act==='open')openSheet(uid);
+  else if(act==='synx')b.classList.toggle('open');
+  else if(act==='sfav'){const fv=isFav(uid);toggleFav(uid);if(!fv){const l=listItem(uid);if(l&&!l.watched){l.watched=true;l.watching=false;save()}}rerenderAll()}
   else if(act==='react')react(uid,b.dataset.r);
   else if(act==='unreact')unreact(uid);
   else if(act==='goHidden'){$('#lFilter').value='bad';showTab('lista')}
@@ -1011,8 +1129,8 @@ document.addEventListener('click',e=>{
     else toast({watching:`▶️ Assistindo: ${m.title}`,done:`✅ Assistido: ${m.title}`,todo:`🍿 De volta para Para assistir`}[st],()=>{m.watched=prev.w;m.watching=prev.g;save();renderList()})}}
   else if(act==='rate1')openRate(uid);
   else if(act==='rate'){const r=b.dataset.r;closeModal();if(r==='love'){if(!isFav(uid))toggleFav(uid);renderList();toast('❤️ Que bom! Vou indicar mais coisas assim.')}else if(r==='ok'||r==='bad')react(uid,r);else{renderList();toast('✅ Foi para Assistidos')}}
-  else if(act==='ep'){const m=S.list.find(x=>x.uid===uid);if(m){if(b.dataset.d==='s'){m.season=(m.season||1)+1;m.ep=1}else m.ep=(m.ep||1)+1;save();renderList()}}
-  else if(act==='rm'){S.list=S.list.filter(x=>x.uid!==uid);save();renderList()}
+  else if(act==='ep'){const m=S.list.find(x=>x.uid===uid);if(m){const d=b.dataset.d;if(d==='s'){m.season=(m.season||1)+1;m.ep=1}else if(d==='-s'){m.season=Math.max(1,(m.season||1)-1)}else if(d==='-1'){m.ep=Math.max(1,(m.ep||1)-1)}else m.ep=(m.ep||1)+1;save();renderList()}}
+  else if(act==='rm'){const prev=listItem(uid);S.list=S.list.filter(x=>x.uid!==uid);save();syncBtns(uid);rerenderAll();if(prev)toast(`✕ Saiu da lista: ${prev.title}`,()=>{S.list.unshift(prev);save();syncBtns(uid);rerenderAll()})}
   else if(act==='pick'){
     const id=+b.dataset.id,name=b.dataset.name,i=S.myProv.findIndex(p=>base(p.name)===base(name));
     if(i>-1)S.myProv.splice(i,1);else S.myProv.push({id,name});
@@ -1054,7 +1172,7 @@ const SHARE_TXT='🎬 Radar de Filmes: marca o que você curte e ele indica film
 $('#waShare').href='https://wa.me/?text='+encodeURIComponent(SHARE_TXT+'\n'+SITE);
 async function copyText(t,msg){try{await navigator.clipboard.writeText(t)}catch{const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();document.execCommand('copy');x.remove()}toast(msg)}
 // ---------- atualização automática: ao abrir ou voltar para o app, pega a versão nova sozinho ----------
-const APP_VERSION='2026.12.13-1128';
+const APP_VERSION='2026.12.13-1144';
 let swReg=null;
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').then(r=>swReg=r).catch(()=>{});
 const busyTyping=()=>{const a=document.activeElement;return!$('#modal').hidden||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value)};
@@ -1256,7 +1374,7 @@ const postItem=x=>({uid:x.uid,id:x.id,type:x.type,title:x.title||'',year:x.year|
 const ago=ts=>{if(!ts||!ts.toDate)return'agora';const s=(Date.now()-ts.toDate())/1000;if(s<60)return'agora';if(s<3600)return`${Math.floor(s/60)} min`;if(s<86400)return`${Math.floor(s/3600)} h`;if(s<604800)return`${Math.floor(s/86400)} d`;return ts.toDate().toLocaleDateString('pt-BR')};
 const avatar=(src,name)=>src?`<img src="${esc(src)}" alt="" referrerpolicy="no-referrer">`:`<span class="av">${esc((name||'?')[0].toUpperCase())}</span>`;
 function needLogin(){if(!fbOn||!ME){toast('Entre com sua conta Google para falar com os amigos');return true}return false}
-function closeModal(){$('#modal').hidden=true;$('#modal').innerHTML='';SHARE=null}
+function closeModal(){$('#modal').hidden=true;$('#modal').innerHTML='';SHARE=null;SHEET=null}
 function openShare(sh){
   if(needLogin())return;SHARE=sh;
   let prev='';
@@ -1296,14 +1414,14 @@ function feedSeen(){store.set('rf_feedseen',Date.now());$('#nFeed').hidden=true}
 function miniItem(m){
   m={...m,prov:PCACHE.has(m.uid)?PCACHE.get(m.uid):undefined};if(!ITEMS.has(m.uid))ITEMS.set(m.uid,m);
   const fav=isFav(m.uid),inl=inList(m.uid),g=groupsOf(m.genres).slice(0,2).map(k=>GROUPS[k].n).join(' · ');
-  return`<div class="mini">${m.poster?`<img loading="lazy" src="${IMG}w185${esc(m.poster)}" alt="">`:`<div class="noimg2">${esc(m.title)}</div>`}
+  return`<div class="mini">${m.poster?`<img loading="lazy" src="${IMG}w185${esc(m.poster)}" alt="Abrir ${esc(m.title)}" data-act="open" data-uid="${m.uid}" style="cursor:pointer">`:`<div class="noimg2" data-act="open" data-uid="${m.uid}">${esc(m.title)}</div>`}
     <div class="mi"><h4>${esc(m.title)}</h4><span class="meta">${esc(m.year||'')} · ${kindOf(m)}${g?' · '+esc(g):''}${m.vote?` · ★ ${(+m.vote).toFixed(1)}`:''}</span>
     <div data-fpv="${m.uid}">${provHTML(m.prov)}</div>
     <div class="acts"><button class="b fav${fav?' on':''}" data-act="fav" data-uid="${m.uid}">${fav?'❤️ Gostei':'🤍 Gostei'}</button><button class="b${inl?' on2':''}" data-act="list" data-uid="${m.uid}">${inl?'✓ Na lista':'+ Lista'}</button></div></div></div>`;
 }
 function stripItems(items){
   return`<div class="strip">${items.map(m=>{if(!ITEMS.has(m.uid))ITEMS.set(m.uid,{...m});const inl=inList(m.uid);
-    return`<div class="si">${m.poster?`<img loading="lazy" src="${IMG}w185${esc(m.poster)}" alt="">`:`<div class="noimg2">${esc(m.title)}</div>`}<span>${esc(m.title)}</span>
+    return`<div class="si">${m.poster?`<img loading="lazy" src="${IMG}w185${esc(m.poster)}" alt="Abrir ${esc(m.title)}" data-act="open" data-uid="${m.uid}" style="cursor:pointer">`:`<div class="noimg2">${esc(m.title)}</div>`}<span>${esc(m.title)}</span>
       <button class="b${inl?' on2':''}" data-act="list" data-uid="${m.uid}">${inl?'✓ Lista':'+ Lista'}</button></div>`}).join('')}</div>`;
 }
 function renderFeed(){
