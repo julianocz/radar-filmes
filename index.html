@@ -140,8 +140,10 @@ a.apk{text-decoration:none;display:inline-flex;align-items:center}
 #installBar .btn{min-height:38px;padding:8px 14px;font-size:14px}
 #installBar .x{background:none;border:0;color:var(--mut);font-size:13px;cursor:pointer;padding:4px}
 @media(min-width:701px){#installBar{bottom:20px}}
-.prog{display:flex;flex-wrap:wrap;gap:6px;align-items:center;width:100%;font-size:13px;font-weight:700;color:var(--gold)}.prog span{flex:1 1 100%}.prog .b{flex:1;padding:6px 4px;min-height:34px;font-size:12px}
-.acts:has(.prog){flex-wrap:wrap}
+.prog{order:-2;display:flex;flex-wrap:wrap;gap:6px;align-items:center;width:100%;font-size:13px;font-weight:700;color:var(--gold)}.prog span{flex:1 1 100%}.prog .b{flex:1 1 0;padding:6px 2px;min-height:34px;font-size:12px}
+.acts{flex-wrap:wrap}
+.acts.l .b,.acts.l .b.g{flex:1 1 0}.acts.l .b.main{flex:1 1 100%;order:-1}
+.acts .b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .card.watching{border-color:var(--gold)}
 .av{width:36px;height:36px;border-radius:50%;background:var(--acc);color:#140804;display:grid;place-items:center;font-weight:800;flex:none}.cmt .av{width:28px;height:28px;font-size:13px}
 .cform{display:flex;gap:6px}.cform input{flex:1;font-size:15px;padding:9px 10px}
@@ -479,9 +481,9 @@ function card(m,o={}){
   if(o.list){
     const rmB=`<button class="b g" data-act="rm" data-uid="${m.uid}" title="Tirar da lista">✕</button>`;
     if(m.watched){const fv=isFav(m.uid),rc=S.reac[m.uid];
-      acts=`<button class="b fav${fv?' on':''}" data-act="fav" data-uid="${m.uid}" title="Gostei">${fv?'❤️':'🤍'}</button>${!fv&&!rc?`<button class="b" data-act="rate1" data-uid="${m.uid}">⭐ Avaliar</button>`:''}<button class="b g" data-act="lstate" data-s="todo" data-uid="${m.uid}" title="Voltar para Para assistir (rever)">↩</button>${rmB}`}
-    else if(m.watching)acts=`<button class="b on2" data-act="lstate" data-s="done" data-uid="${m.uid}">✓ Terminei</button><button class="b g" data-act="lstate" data-s="todo" data-uid="${m.uid}" title="Parar (voltar para Para assistir)">⏸</button>${rmB}`;
-    else acts=`<button class="b" data-act="lstate" data-s="watching" data-uid="${m.uid}">▶️ Assistindo</button><button class="b g" data-act="lstate" data-s="done" data-uid="${m.uid}" title="Já vi">✓</button>${rmB}`;
+      acts=`<button class="b g fav${fv?' on':''}" data-act="fav" data-uid="${m.uid}" title="Gostei">${fv?'❤️':'🤍'}</button>${!fv&&!rc?`<button class="b main" data-act="rate1" data-uid="${m.uid}">⭐ Avaliar</button>`:''}<button class="b g" data-act="lstate" data-s="todo" data-uid="${m.uid}" title="Voltar para Para assistir (rever)">↩</button>${rmB}`}
+    else if(m.watching)acts=`<button class="b on2 main" data-act="lstate" data-s="done" data-uid="${m.uid}">✓ Terminei</button><button class="b g" data-act="lstate" data-s="todo" data-uid="${m.uid}" title="Parar (voltar para Para assistir)">⏸</button>${rmB}`;
+    else acts=`<button class="b main" data-act="lstate" data-s="watching" data-uid="${m.uid}">▶️ Assistindo</button><button class="b g" data-act="lstate" data-s="done" data-uid="${m.uid}" title="Já vi">✓</button>${rmB}`;
     if(m.watching&&!m.watched&&m.type==='tv')acts=`<div class="prog"><span>📍 T${m.season||1} · E${m.ep||1}</span><button class="b" data-act="ep" data-d="1" data-uid="${m.uid}">+1 ep</button><button class="b" data-act="ep" data-d="s" data-uid="${m.uid}">+1 temp</button></div>`+acts;
   }else{
     acts+=`<button class="b${inl?' on2':''}" data-act="list" data-uid="${m.uid}">${inl?'✓ Na lista':'+ Lista'}</button>`;
@@ -495,7 +497,7 @@ function card(m,o={}){
       ${o.rec&&m.reason?`<div class="why">${esc(m.reason)}</div>`:''}
       ${o.prov?`<div data-pv="${m.uid}">${provHTML(m.prov)}</div>`:''}
       ${m.overview?`<details><summary>Sinopse</summary><p>${esc(m.overview)}</p></details>`:''}
-      <div class="acts">${acts}</div></div></article>`;
+      <div class="acts${o.list?' l':''}">${acts}</div></div></article>`;
 }
 const empty=t=>`<div class="empty">${t}</div>`;
 function syncBtns(uid){
@@ -1035,7 +1037,7 @@ const SHARE_TXT='🎬 Radar de Filmes: marca o que você curte e ele indica film
 $('#waShare').href='https://wa.me/?text='+encodeURIComponent(SHARE_TXT+'\n'+SITE);
 async function copyText(t,msg){try{await navigator.clipboard.writeText(t)}catch{const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();document.execCommand('copy');x.remove()}toast(msg)}
 // ---------- atualização automática: ao abrir ou voltar para o app, pega a versão nova sozinho ----------
-const APP_VERSION='2026.12.13-1050';
+const APP_VERSION='2026.12.13-1053';
 let swReg=null;
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').then(r=>swReg=r).catch(()=>{});
 const busyTyping=()=>{const a=document.activeElement;return!$('#modal').hidden||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value)};
