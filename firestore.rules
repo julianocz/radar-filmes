@@ -13,6 +13,14 @@ service cloud.firestore {
     // Cada pessoa pode criar só o próprio pedido (sempre como pendente) e ler o próprio status.
     // Só o admin lista, aprova, bloqueia ou remove.
     // convite válido: estava livre antes e, depois desta gravação, ficou marcado para esta pessoa
+    // nome exibido tem que ser o nome real da conta Google (ninguém se passa por outra pessoa)
+    function realName(n) {
+      return n is string && n.size() <= 80 && n == request.auth.token.get('name', n);
+    }
+    // título indicado precisa ter formato válido
+    function validItem(d) {
+      return !('item' in d) || (d.item is map && d.item.uid is string && d.item.uid.matches('^(movie|tv)-[0-9]+$'));
+    }
     function inviteOk(code) {
       return code is string
         && get(/databases/$(database)/documents/invites/$(code)).data.usedBy == null
@@ -48,6 +56,8 @@ service cloud.firestore {
       allow read: if isApproved() || isAdmin();
       allow create: if (isApproved() || isAdmin())
         && request.resource.data.authorUid == request.auth.uid
+        && realName(request.resource.data.authorName)
+        && request.resource.data.type in ['item', 'list'] && validItem(request.resource.data)
         && request.resource.data.text is string && request.resource.data.text.size() <= 1000
         && request.resource.data.likes.size() == 0 && request.resource.data.commentCount == 0;
       allow update: if (isApproved() || isAdmin()) && (
@@ -61,6 +71,7 @@ service cloud.firestore {
         allow read: if isApproved() || isAdmin();
         allow create: if (isApproved() || isAdmin())
           && request.resource.data.authorUid == request.auth.uid
+          && realName(request.resource.data.authorName)
           && request.resource.data.text is string && request.resource.data.text.size() <= 500;
         allow delete: if request.auth != null && (resource.data.authorUid == request.auth.uid || isAdmin());
       }
@@ -68,7 +79,9 @@ service cloud.firestore {
     // Perfil visível só para amigos aprovados: nome, foto, gosto por gênero e situação dos títulos.
     match /profiles/{uid} {
       allow read: if isApproved() || isAdmin();
-      allow write: if request.auth != null && request.auth.uid == uid && (isApproved() || isAdmin());
+      allow write: if request.auth != null && request.auth.uid == uid && (isApproved() || isAdmin())
+        && request.resource.data.keys().hasOnly(['name', 'photo', 'genres', 'lib', 'updated'])
+        && realName(request.resource.data.name);
     }
     // Indicação direta: só quem mandou e quem recebeu veem. Quem recebe só marca visto e responde.
     match /recos/{id} {
@@ -76,6 +89,10 @@ service cloud.firestore {
       allow create: if (isApproved() || isAdmin())
         && request.resource.data.fromUid == request.auth.uid
         && request.resource.data.toUid is string && request.resource.data.toUid != request.auth.uid
+        && get(/databases/$(database)/documents/users/$(request.resource.data.toUid)).data.status == 'approved'
+        && realName(request.resource.data.fromName)
+        && request.resource.data.type in ['item', 'list'] && validItem(request.resource.data)
+        && request.resource.data.seen == false && request.resource.data.reply == ''
         && request.resource.data.text is string && request.resource.data.text.size() <= 1000;
       allow update: if request.auth != null && resource.data.toUid == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seen', 'reply', 'repliedAt'])

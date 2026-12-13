@@ -576,21 +576,21 @@ function setPv(uid,p){$$(`[data-pv="${uid}"]`).forEach(el=>el.innerHTML=el.class
 function card(m,o={}){
   ITEMS.set(m.uid,m);
   const st=stateOf(m),g=(groupsOf(m.genres).filter(k=>k!=='animacao').map(k=>GROUPS[k].n)[0])||'';
-  const more=`<button class="b g" data-act="open" data-uid="${m.uid}" aria-label="Mais opções de ${esc(m.title)}" title="Mais opções">⋯</button>`;
+  const more=`<button class="b g" data-act="open" data-uid="${esc(m.uid)}" aria-label="Mais opções de ${esc(m.title)}" title="Mais opções">⋯</button>`;
   let acts;
-  if(o.hid)acts=`<button class="b" data-act="unreact" data-uid="${m.uid}">↩ Voltar</button>${more}`;
-  else if(o.list&&st.ls==='watching')acts=`<button class="b on2" data-act="lstate" data-s="done" data-uid="${m.uid}">✓ Terminei</button>${more}`;
-  else if(o.list&&st.ls==='stopped')acts=`<button class="b" data-act="lstate" data-s="watching" data-uid="${m.uid}">▶️ Retomar</button>${more}`;
-  else if(o.list&&st.ls==='todo')acts=`<button class="b" data-act="lstate" data-s="watching" data-uid="${m.uid}">▶️ Assistir</button>${more}`;
-  else if(o.list&&(st.ls==='done'||o.watchedView))acts=(st.fav?`<span class="rate">❤️ Gostei</span>`:st.r==='ok'?`<span class="rate">😐 Achei ok</span>`:st.r==='bad'?`<span class="rate">👎 Não gostei</span>`:`<button class="b" data-act="rate1" data-uid="${m.uid}">⭐ Avaliar</button>`)+more;
-  else acts=`<button class="b fav${st.fav?' on':''}" data-act="fav" data-uid="${m.uid}" aria-pressed="${st.fav}">${st.fav?'❤️ Gostei':'🤍 Gostei'}</button><button class="b${st.l?' on2':''}" data-act="list" data-uid="${m.uid}" aria-pressed="${!!st.l}">${st.l?'✓ Na lista':'＋ Lista'}</button>`;
-  const prog=o.list&&st.ls==='stopped'&&m.type==='tv'?`<div class="prog"><span>⏹️ Parou em T${m.season||1} · E${m.ep||1}</span></div>`:o.list&&st.ls==='watching'&&m.type==='tv'?`<div class="prog"><button class="b g" data-act="ep" data-d="-1" data-uid="${m.uid}" aria-label="Episódio anterior">−</button><span>T${m.season||1} · E${m.ep||1}</span><button class="b g" data-act="ep" data-d="1" data-uid="${m.uid}" aria-label="Próximo episódio">＋</button></div>`:'';
+  if(o.hid)acts=`<button class="b" data-act="unreact" data-uid="${esc(m.uid)}">↩ Voltar</button>${more}`;
+  else if(o.list&&st.ls==='watching')acts=`<button class="b on2" data-act="lstate" data-s="done" data-uid="${esc(m.uid)}">✓ Terminei</button>${more}`;
+  else if(o.list&&st.ls==='stopped')acts=`<button class="b" data-act="lstate" data-s="watching" data-uid="${esc(m.uid)}">▶️ Retomar</button>${more}`;
+  else if(o.list&&st.ls==='todo')acts=`<button class="b" data-act="lstate" data-s="watching" data-uid="${esc(m.uid)}">▶️ Assistir</button>${more}`;
+  else if(o.list&&(st.ls==='done'||o.watchedView))acts=(st.fav?`<span class="rate">❤️ Gostei</span>`:st.r==='ok'?`<span class="rate">😐 Achei ok</span>`:st.r==='bad'?`<span class="rate">👎 Não gostei</span>`:`<button class="b" data-act="rate1" data-uid="${esc(m.uid)}">⭐ Avaliar</button>`)+more;
+  else acts=`<button class="b fav${st.fav?' on':''}" data-act="fav" data-uid="${esc(m.uid)}" aria-pressed="${st.fav}">${st.fav?'❤️ Gostei':'🤍 Gostei'}</button><button class="b${st.l?' on2':''}" data-act="list" data-uid="${esc(m.uid)}" aria-pressed="${!!st.l}">${st.l?'✓ Na lista':'＋ Lista'}</button>`;
+  const prog=o.list&&st.ls==='stopped'&&m.type==='tv'?`<div class="prog"><span>⏹️ Parou em T${m.season||1} · E${m.ep||1}</span></div>`:o.list&&st.ls==='watching'&&m.type==='tv'?`<div class="prog"><button class="b g" data-act="ep" data-d="-1" data-uid="${esc(m.uid)}" aria-label="Episódio anterior">−</button><span>T${m.season||1} · E${m.ep||1}</span><button class="b g" data-act="ep" data-d="1" data-uid="${esc(m.uid)}" aria-label="Próximo episódio">＋</button></div>`:'';
   return`<article class="card${o.list&&st.ls==='watching'?' watching':''}">
-    <button class="ph" data-act="open" data-uid="${m.uid}" aria-label="Abrir ${esc(m.title)}">${m.poster?`<img loading="lazy" src="${IMG}w342${esc(m.poster)}" alt="">`:`<span class="noimg">${esc(m.title)}</span>`}
+    <button class="ph" data-act="open" data-uid="${esc(m.uid)}" aria-label="Abrir ${esc(m.title)}">${m.poster?`<img loading="lazy" src="${IMG}w342${esc(m.poster)}" alt="">`:`<span class="noimg">${esc(m.title)}</span>`}
       <span class="tag">${kindOf(m)}</span>${m.vote?`<span class="nota">★ ${(+m.vote).toFixed(1)}</span>`:''}<span class="bdgs">${badges(st)}</span></button>
     <div class="cb"><h3>${esc(m.title)}</h3><div class="meta">${esc(m.year||'—')}${g?' · '+esc(g):''}</div>${awHTML(m)}
       ${o.rec&&m.reason?`<div class="why">${esc(m.reason)}</div>`:''}
-      ${o.prov?`<div class="pvm" data-pv="${m.uid}">${provMini(m.prov)}</div>`:''}${prog}
+      ${o.prov?`<div class="pvm" data-pv="${esc(m.uid)}">${provMini(m.prov)}</div>`:''}${prog}
       <div class="acts">${acts}</div></div></article>`;
 }
 const empty=t=>`<div class="empty">${t}</div>`;
@@ -684,14 +684,14 @@ function renderSheet(){
 }
 function openRate(uid){
   const m=ITEMS.get(uid)||S.list.find(x=>x.uid===uid);if(!m)return;ITEMS.set(uid,ITEMS.get(uid)||m);
-  const B=(r,t,sub)=>`<button class="rbtn" data-act="rate" data-r="${r}" data-uid="${m.uid}"><span>${t}</span><small>${sub}</small></button>`;
+  const B=(r,t,sub)=>`<button class="rbtn" data-act="rate" data-r="${r}" data-uid="${esc(m.uid)}"><span>${t}</span><small>${sub}</small></button>`;
   $('#modal').innerHTML=`<div class="mbox" role="dialog" aria-label="O que achou?"><div class="mini" style="background:none;padding:0">${m.poster?`<img src="${IMG}w185${esc(m.poster)}" alt="" style="width:54px;height:81px">`:''}<div class="mi"><h4>🎉 Terminou ${esc(m.title)}!</h4><span class="meta">O que você achou?</span></div></div>
     <div class="rgrid">${B('love','❤️ Gostei','Vai para os favoritos e puxa parecidos')}${B('ok','😐 Achei ok','Não muda seu gosto')}${B('bad','👎 Não gostei','Evita parecidos')}${B('skip','⏭️ Depois','Avalio depois')}</div></div>`;
   showModal();
 }
 function openReact(uid){
   const m=ITEMS.get(uid);if(!m)return;
-  const B=(r,sub)=>`<button class="rbtn" data-act="react" data-r="${r}" data-uid="${m.uid}"><span>${REACT[r].i} ${REACT[r].n}</span><small>${sub}</small></button>`;
+  const B=(r,sub)=>`<button class="rbtn" data-act="react" data-r="${r}" data-uid="${esc(m.uid)}"><span>${REACT[r].i} ${REACT[r].n}</span><small>${sub}</small></button>`;
   $('#modal').innerHTML=`<div class="mbox" role="dialog" aria-label="O que achou?"><div class="mini" style="background:none;padding:0">${m.poster?`<img src="${IMG}w185${esc(m.poster)}" alt="" style="width:54px;height:81px">`:''}<div class="mi"><h4>${esc(m.title)}</h4><span class="meta">${esc(m.year||'')} · ${kindOf(m)}</span></div></div>
     <p class="hint" style="margin:4px 0 0"><b>Já assistiu?</b></p><div class="rgrid">${B('ok','Some daqui, sem mudar seu gosto')}${B('bad','Some e evita parecidos')}</div>
     <p class="hint" style="margin:4px 0 0"><b>Ainda não assistiu?</b></p><div class="rgrid">${B('maybe','Guarda na prateleira Talvez')}${B('skip','Some de vez, pesa pouco no gosto')}</div>
@@ -1217,7 +1217,7 @@ const SHARE_TXT='🎬 Radar de Filmes: marca o que você curte e ele indica film
 $('#waShare').href='https://wa.me/?text='+encodeURIComponent(SHARE_TXT+'\n'+SITE);
 async function copyText(t,msg){try{await navigator.clipboard.writeText(t)}catch{const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();document.execCommand('copy');x.remove()}toast(msg)}
 // ---------- atualização automática: ao abrir ou voltar para o app, pega a versão nova sozinho ----------
-const APP_VERSION='2026.12.13-1202';
+const APP_VERSION='2026.12.13-1209';
 let swReg=null;
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').then(r=>swReg=r).catch(()=>{});
 const busyTyping=()=>{const a=document.activeElement;return!$('#modal').hidden||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value)};
@@ -1427,6 +1427,26 @@ async function delUser(id){
   if(delArm!==id){delArm=id;toast('Toque no ✕ de novo para remover');setTimeout(()=>{if(delArm===id)delArm=''},3000);return}
   delArm='';try{await db.collection('users').doc(id).delete();toast('Removido')}catch(e){toast('Erro: '+e.message)}
 }
+// ---------- segurança: tudo que vem de outras pessoas é limpo antes de aparecer na tela ----------
+function safeItem(x){
+  x=x||{};const type=x.type==='tv'?'tv':'movie',id=Math.abs(parseInt(x.id,10))||0;
+  return{uid:type+'-'+id,id,type,title:String(x.title||'').slice(0,200),year:String(x.year||'').replace(/\D/g,'').slice(0,4),
+    poster:/^\/[\w.\-]{1,80}$/.test(x.poster||'')?x.poster:'',genres:(Array.isArray(x.genres)?x.genres:[]).map(Number).filter(n=>Number.isInteger(n)&&n>0).slice(0,12),
+    lang:String(x.lang||'').replace(/[^a-z]/gi,'').slice(0,5),vote:Math.max(0,Math.min(10,+x.vote||0))};
+}
+function safeDoc(d){
+  if(d.item)d.item=safeItem(d.item);
+  if(Array.isArray(d.items))d.items=d.items.slice(0,60).map(safeItem);else delete d.items;
+  for(const k of['text','authorName','fromName','toName','reply','kind','type'])if(k in d)d[k]=String(d[k]??'').slice(0,1000);
+  for(const k of['authorPhoto','fromPhoto'])if(k in d)d[k]=/^https:\/\//.test(d[k]||'')?String(d[k]).slice(0,500):'';
+  return d;
+}
+function safeProfile(p){
+  const lib={};for(const[k,v]of Object.entries(p.lib||{}))if(/^(movie|tv)-\d+$/.test(k)&&/^[LOBWITS]$/.test(v))lib[k]=v;
+  const genres={};for(const[k,v]of Object.entries(p.genres||{}))if(GROUPS[k]&&Number.isFinite(+v))genres[k]=Math.max(0,+v);
+  return{...p,name:String(p.name||'Amigo').slice(0,60),photo:/^https:\/\//.test(p.photo||'')?String(p.photo).slice(0,500):'',lib,genres};
+}
+
 // ---------- amigos: perfis, gosto em comum e indicação direta ----------
 let PEOPLE={},unsubPeople=null,RECOS_IN=[],RECOS_OUT=[],unsubRin=null,unsubRout=null,FMODE=store.get('rf_fmode','inbox');
 const LIBTXT={L:['❤️','viu e gostou'],O:['😐','viu, achou ok'],B:['👎','viu e não gostou'],W:['✅','já viu'],I:['▶️','está assistindo'],S:['⏹️','parou de assistir'],T:['🍿','já está na lista']};
@@ -1444,10 +1464,10 @@ function compat(p){
 const compatTxt=c=>c?`🤝 ${c.pct}%`:'';
 function watchPeople(){
   if(unsubPeople||!db)return;
-  unsubPeople=db.collection('profiles').onSnapshot(q=>{PEOPLE={};q.docs.forEach(d=>{if(!ME||d.id!==ME.uid)PEOPLE[d.id]={id:d.id,...d.data()}});
+  unsubPeople=db.collection('profiles').onSnapshot(q=>{PEOPLE={};q.docs.forEach(d=>{if(!ME||d.id!==ME.uid)PEOPLE[d.id]=safeProfile({id:d.id,...d.data()})});
     if($('#tab-amigos').classList.contains('on'))renderFeed();if(SHEET&&$('#modal .sheet'))renderSheet();if(SHARE&&$('#mPeople'))renderPeoplePick()},e=>console.warn('profiles',e));
-  unsubRin=db.collection('recos').where('toUid','==',ME.uid).onSnapshot(q=>{RECOS_IN=q.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'})})).sort(byNew);feedBadge();if($('#tab-amigos').classList.contains('on'))renderFeed()},e=>console.warn('recos in',e));
-  unsubRout=db.collection('recos').where('fromUid','==',ME.uid).onSnapshot(q=>{RECOS_OUT=q.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'})})).sort(byNew);if($('#tab-amigos').classList.contains('on'))renderFeed()},e=>console.warn('recos out',e));
+  unsubRin=db.collection('recos').where('toUid','==',ME.uid).onSnapshot(q=>{RECOS_IN=q.docs.map(d=>safeDoc({id:d.id,...d.data({serverTimestamps:'estimate'})})).sort(byNew);feedBadge();if($('#tab-amigos').classList.contains('on'))renderFeed()},e=>console.warn('recos in',e));
+  unsubRout=db.collection('recos').where('fromUid','==',ME.uid).onSnapshot(q=>{RECOS_OUT=q.docs.map(d=>safeDoc({id:d.id,...d.data({serverTimestamps:'estimate'})})).sort(byNew);if($('#tab-amigos').classList.contains('on'))renderFeed()},e=>console.warn('recos out',e));
 }
 const byNew=(a,b)=>((b.createdAt&&b.createdAt.toMillis&&b.createdAt.toMillis())||0)-((a.createdAt&&a.createdAt.toMillis&&a.createdAt.toMillis())||0);
 function friendsOn(uid){return Object.values(PEOPLE).map(p=>({p,c:(p.lib||{})[uid]})).filter(x=>x.c)}
@@ -1511,7 +1531,7 @@ async function publishPost(btn){
 function watchPosts(){
   if(unsubPosts||!db)return;
   unsubPosts=db.collection('posts').orderBy('createdAt','desc').limit(60).onSnapshot(q=>{
-    POSTS=q.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'})}));feedBadge();
+    POSTS=q.docs.map(d=>safeDoc({id:d.id,...d.data({serverTimestamps:'estimate'})}));feedBadge();
     if($('#tab-amigos').classList.contains('on')){feedSeen();renderFeed()}
   },e=>{$('#feed').innerHTML=empty('Erro: '+esc(e.message))});
 }
@@ -1527,15 +1547,15 @@ function feedSeen(){store.set('rf_feedseen',Date.now());$('#nFeed').hidden=true}
 function miniItem(m){
   m={...m,prov:PCACHE.has(m.uid)?PCACHE.get(m.uid):undefined};if(!ITEMS.has(m.uid))ITEMS.set(m.uid,m);
   const fav=isFav(m.uid),inl=inList(m.uid),g=groupsOf(m.genres).slice(0,2).map(k=>GROUPS[k].n).join(' · ');
-  return`<div class="mini">${m.poster?`<img loading="lazy" src="${IMG}w185${esc(m.poster)}" alt="Abrir ${esc(m.title)}" data-act="open" data-uid="${m.uid}" style="cursor:pointer">`:`<div class="noimg2" data-act="open" data-uid="${m.uid}">${esc(m.title)}</div>`}
+  return`<div class="mini">${m.poster?`<img loading="lazy" src="${IMG}w185${esc(m.poster)}" alt="Abrir ${esc(m.title)}" data-act="open" data-uid="${esc(m.uid)}" style="cursor:pointer">`:`<div class="noimg2" data-act="open" data-uid="${esc(m.uid)}">${esc(m.title)}</div>`}
     <div class="mi"><h4>${esc(m.title)}</h4><span class="meta">${esc(m.year||'')} · ${kindOf(m)}${g?' · '+esc(g):''}${m.vote?` · ★ ${(+m.vote).toFixed(1)}`:''}</span>
-    <div data-fpv="${m.uid}">${provHTML(m.prov)}</div>
-    <div class="acts"><button class="b fav${fav?' on':''}" data-act="fav" data-uid="${m.uid}">${fav?'❤️ Gostei':'🤍 Gostei'}</button><button class="b${inl?' on2':''}" data-act="list" data-uid="${m.uid}">${inl?'✓ Na lista':'+ Lista'}</button></div></div></div>`;
+    <div data-fpv="${esc(m.uid)}">${provHTML(m.prov)}</div>
+    <div class="acts"><button class="b fav${fav?' on':''}" data-act="fav" data-uid="${esc(m.uid)}">${fav?'❤️ Gostei':'🤍 Gostei'}</button><button class="b${inl?' on2':''}" data-act="list" data-uid="${esc(m.uid)}">${inl?'✓ Na lista':'+ Lista'}</button></div></div></div>`;
 }
 function stripItems(items){
   return`<div class="strip">${items.map(m=>{if(!ITEMS.has(m.uid))ITEMS.set(m.uid,{...m});const inl=inList(m.uid);
-    return`<div class="si">${m.poster?`<img loading="lazy" src="${IMG}w185${esc(m.poster)}" alt="Abrir ${esc(m.title)}" data-act="open" data-uid="${m.uid}" style="cursor:pointer">`:`<div class="noimg2">${esc(m.title)}</div>`}<span>${esc(m.title)}</span>
-      <button class="b${inl?' on2':''}" data-act="list" data-uid="${m.uid}">${inl?'✓ Lista':'+ Lista'}</button></div>`}).join('')}</div>`;
+    return`<div class="si">${m.poster?`<img loading="lazy" src="${IMG}w185${esc(m.poster)}" alt="Abrir ${esc(m.title)}" data-act="open" data-uid="${esc(m.uid)}" style="cursor:pointer">`:`<div class="noimg2">${esc(m.title)}</div>`}<span>${esc(m.title)}</span>
+      <button class="b${inl?' on2':''}" data-act="list" data-uid="${esc(m.uid)}">${inl?'✓ Lista':'+ Lista'}</button></div>`}).join('')}</div>`;
 }
 function recoHTML(r,inbox){
   const who=inbox?r.fromName:r.toName,ph=inbox?r.fromPhoto:(PEOPLE[r.toUid]||{}).photo;
@@ -1559,7 +1579,7 @@ function renderFeed(){
     $('#feed').innerHTML=arr.length?arr.map(r=>recoHTML(r,FMODE==='inbox')).join(''):empty(FMODE==='inbox'?'Ninguém te indicou nada ainda. 🙂':'Você ainda não indicou nada direto para ninguém. Abra um título e toque em <b>💬 Indicar</b>.');
     if(FMODE==='inbox'){const un=RECOS_IN.filter(r=>!r.seen);if(un.length){const b=db.batch();un.forEach(r=>{r.seen=true;b.update(db.collection('recos').doc(r.id),{seen:true})});b.commit().catch(()=>{});feedBadge()}}
     const need=KEY()?arr.filter(r=>r.type==='item'&&r.item&&!PCACHE.has(r.item.uid)).map(r=>ITEMS.get(r.item.uid)).filter(Boolean):[];
-    pool(need,4,async m=>{try{await getProv(m)}catch{m.prov=null;PCACHE.set(m.uid,null)}$$(`[data-fpv="${m.uid}"]`).forEach(el=>el.innerHTML=provHTML(m.prov))});
+    pool(need,4,async m=>{try{await getProv(m)}catch{m.prov=null;PCACHE.set(m.uid,null)}$$(`[data-fpv="${esc(m.uid)}"]`).forEach(el=>el.innerHTML=provHTML(m.prov))});
     return;
   }
 
@@ -1578,7 +1598,7 @@ function renderFeed(){
   }).join('');
   // onde assistir dos itens indicados
   const need=KEY()?POSTS.filter(p=>p.type==='item'&&p.item&&!PCACHE.has(p.item.uid)).map(p=>ITEMS.get(p.item.uid)).filter(Boolean):[];
-  pool(need,4,async m=>{try{await getProv(m)}catch{m.prov=null;PCACHE.set(m.uid,null)}$$(`[data-fpv="${m.uid}"]`).forEach(el=>el.innerHTML=provHTML(m.prov))});
+  pool(need,4,async m=>{try{await getProv(m)}catch{m.prov=null;PCACHE.set(m.uid,null)}$$(`[data-fpv="${esc(m.uid)}"]`).forEach(el=>el.innerHTML=provHTML(m.prov))});
 }
 async function toggleLike(id){
   if(needLogin())return;const p=POSTS.find(x=>x.id===id);if(!p)return;const on=p.likes&&p.likes[ME.uid];
@@ -1587,7 +1607,7 @@ async function toggleLike(id){
 function toggleComments(id){
   if(OPENC.has(id)){OPENC.delete(id);if(unsubC[id]){unsubC[id]();delete unsubC[id]}renderFeed();return}
   OPENC.add(id);renderFeed();
-  unsubC[id]=db.collection('posts').doc(id).collection('comments').orderBy('createdAt').onSnapshot(q=>{CMTS[id]=q.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'})}));renderFeed();});
+  unsubC[id]=db.collection('posts').doc(id).collection('comments').orderBy('createdAt').onSnapshot(q=>{CMTS[id]=q.docs.map(d=>safeDoc({id:d.id,...d.data({serverTimestamps:'estimate'})}));renderFeed();});
 }
 document.addEventListener('submit',async e=>{
   const f=e.target.closest('.cform');if(!f)return;e.preventDefault();if(needLogin())return;
