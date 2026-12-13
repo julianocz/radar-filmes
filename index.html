@@ -197,7 +197,7 @@ nav button{white-space:nowrap}
 .syn{margin:0;color:#c3ccdb;font-size:14px;line-height:1.55;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
 .syn.open{-webkit-line-clamp:unset;display:block}
 .sheet h4{margin:6px 0 -2px;font:700 13px system-ui;color:var(--mut)}
-.sgrid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sgrid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.sgrid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.sgrid4 .sb small{font-size:11.5px}
 .sb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:68px;border-radius:14px;border:1px solid var(--line);background:var(--card2);color:var(--ink);cursor:pointer;padding:6px 4px;-webkit-tap-highlight-color:transparent}
 .sb span{font-size:24px;line-height:1}.sb small{font:700 12.5px system-ui;color:var(--ink);text-align:center}
 .sb.sel{border:2px solid var(--acc);background:rgba(255,107,74,.16)}
@@ -348,7 +348,7 @@ nav button{white-space:nowrap}
   <section class="tab" id="tab-lista">
     <h2>Minha lista para assistir</h2>
     <div class="bar">
-      <select id="lFilter"><option value="todo">🍿 Para assistir</option><option value="watching">▶️ Assistindo</option><option value="maybe">🤷 Talvez</option><option value="done">✅ Assistidos</option><option value="all">Todos da lista</option><option value="bad">👎 Não gostei</option><option value="ok">😐 Achei ok</option><option value="skip">🚫 Sem interesse</option></select>
+      <select id="lFilter"><option value="todo">🍿 Para assistir</option><option value="watching">▶️ Assistindo</option><option value="stopped">⏹️ Parei de assistir</option><option value="maybe">🤷 Talvez</option><option value="done">✅ Assistidos</option><option value="all">Todos da lista</option><option value="bad">👎 Não gostei</option><option value="ok">😐 Achei ok</option><option value="skip">🚫 Sem interesse</option></select>
       <select id="lType" aria-label="Tipo"><option value="all">Todos os tipos</option><option value="movie">🎬 Filmes (com atores)</option><option value="tv">📺 Séries (com atores)</option><option value="anim">🎨 Desenhos e animes</option><option value="anime">🎌 Só animes</option></select>
       <select id="lProv"><option value="">Qualquer streaming</option></select>
       <button class="btn alt" data-act="refreshList">🔄 Streamings</button>
@@ -561,9 +561,9 @@ const provText=p=>!p?'sem streaming no BR':p.flat.length?p.flat.map(x=>short(x.n
 
 // ---------- cards ----------
 const listItem=uid=>S.list.find(x=>x.uid===uid);
-function stateOf(m){const l=listItem(m.uid),r=S.reac[m.uid];return{fav:isFav(m.uid),l,ls:l?(l.watched?'done':l.watching?'watching':'todo'):null,r:r&&r.r}}
+function stateOf(m){const l=listItem(m.uid),r=S.reac[m.uid];return{fav:isFav(m.uid),l,ls:l?(l.watched?'done':l.stopped?'stopped':l.watching?'watching':'todo'):null,r:r&&r.r}}
 function badges(st){const b=[];if(st.fav)b.push(['❤️','Gostei']);
-  if(st.ls==='todo')b.push(['🍿','Quero ver']);else if(st.ls==='watching')b.push(['▶️','Assistindo']);else if(st.ls==='done'&&!st.fav)b.push(['✅','Assistido']);
+  if(st.ls==='todo')b.push(['🍿','Quero ver']);else if(st.ls==='watching')b.push(['▶️','Assistindo']);else if(st.ls==='stopped')b.push(['⏹️','Parei de assistir']);else if(st.ls==='done'&&!st.fav)b.push(['✅','Assistido']);
   if(st.r&&!st.fav)b.push([REACT[st.r].i,REACT[st.r].n]);
   return b.map(([i,t])=>`<span class="bdg" title="${t}" aria-label="${t}">${i}</span>`).join('')}
 function provMini(p){
@@ -580,10 +580,11 @@ function card(m,o={}){
   let acts;
   if(o.hid)acts=`<button class="b" data-act="unreact" data-uid="${m.uid}">↩ Voltar</button>${more}`;
   else if(o.list&&st.ls==='watching')acts=`<button class="b on2" data-act="lstate" data-s="done" data-uid="${m.uid}">✓ Terminei</button>${more}`;
+  else if(o.list&&st.ls==='stopped')acts=`<button class="b" data-act="lstate" data-s="watching" data-uid="${m.uid}">▶️ Retomar</button>${more}`;
   else if(o.list&&st.ls==='todo')acts=`<button class="b" data-act="lstate" data-s="watching" data-uid="${m.uid}">▶️ Assistir</button>${more}`;
   else if(o.list&&(st.ls==='done'||o.watchedView))acts=(st.fav?`<span class="rate">❤️ Gostei</span>`:st.r==='ok'?`<span class="rate">😐 Achei ok</span>`:st.r==='bad'?`<span class="rate">👎 Não gostei</span>`:`<button class="b" data-act="rate1" data-uid="${m.uid}">⭐ Avaliar</button>`)+more;
   else acts=`<button class="b fav${st.fav?' on':''}" data-act="fav" data-uid="${m.uid}" aria-pressed="${st.fav}">${st.fav?'❤️ Gostei':'🤍 Gostei'}</button><button class="b${st.l?' on2':''}" data-act="list" data-uid="${m.uid}" aria-pressed="${!!st.l}">${st.l?'✓ Na lista':'＋ Lista'}</button>`;
-  const prog=o.list&&st.ls==='watching'&&m.type==='tv'?`<div class="prog"><button class="b g" data-act="ep" data-d="-1" data-uid="${m.uid}" aria-label="Episódio anterior">−</button><span>T${m.season||1} · E${m.ep||1}</span><button class="b g" data-act="ep" data-d="1" data-uid="${m.uid}" aria-label="Próximo episódio">＋</button></div>`:'';
+  const prog=o.list&&st.ls==='stopped'&&m.type==='tv'?`<div class="prog"><span>⏹️ Parou em T${m.season||1} · E${m.ep||1}</span></div>`:o.list&&st.ls==='watching'&&m.type==='tv'?`<div class="prog"><button class="b g" data-act="ep" data-d="-1" data-uid="${m.uid}" aria-label="Episódio anterior">−</button><span>T${m.season||1} · E${m.ep||1}</span><button class="b g" data-act="ep" data-d="1" data-uid="${m.uid}" aria-label="Próximo episódio">＋</button></div>`:'';
   return`<article class="card${o.list&&st.ls==='watching'?' watching':''}">
     <button class="ph" data-act="open" data-uid="${m.uid}" aria-label="Abrir ${esc(m.title)}">${m.poster?`<img loading="lazy" src="${IMG}w342${esc(m.poster)}" alt="">`:`<span class="noimg">${esc(m.title)}</span>`}
       <span class="tag">${kindOf(m)}</span>${m.vote?`<span class="nota">★ ${(+m.vote).toFixed(1)}</span>`:''}<span class="bdgs">${badges(st)}</span></button>
@@ -639,7 +640,7 @@ const REACT={ok:{i:'😐',n:'Achei ok'},bad:{i:'👎',n:'Não gostei'},maybe:{i:
 const LEGEND=[
  ['Nos cards',[['Toque no pôster','Abre a ficha com tudo: avaliar, lista, onde assistir, sinopse e indicar aos amigos'],['⋯','Mais opções (abre a mesma ficha)'],['❤️ / 🤍 Gostei','Já vi e gostei / ainda não. O que você gosta puxa indicações parecidas'],['＋ Lista / ✓ Na lista','Quero ver / já está na sua lista'],['★ 7.8','Nota no TMDB'],['🎯 85%','Quanto combina com o seu gosto'],['🏆 / 🎖️','Oscars (filmes) ou Emmys (séries) ganhos / indicações']]],
  ['Bolinhas no pôster',[['❤️','Você gostou'],['🍿','Está na lista: quero ver'],['▶️','Assistindo agora'],['✅','Já assistido'],['😐 👎','Achei ok / não gostei'],['🤷 🚫','Talvez / sem interesse']]],
- ['Na ficha',[['❤️ 😐 👎','Já assistiu? Gostei, achei ok ou não gostei. 👎 faz o app evitar parecidos'],['＋ 🤷 🚫','Ainda não viu? Quero ver, talvez (volta em 30 dias) ou sem interesse'],['🍿 ▶️ ✅','Etapa na sua lista: quero ver, assistindo, assistido'],['− T · E ＋','Temporada e episódio em que você parou'],['↩','Tirar a marcação / desfazer']]],
+ ['Na ficha',[['❤️ 😐 👎','Já assistiu? Gostei, achei ok ou não gostei. 👎 faz o app evitar parecidos'],['＋ 🤷 🚫','Ainda não viu? Quero ver, talvez (volta em 30 dias) ou sem interesse'],['🍿 ▶️ ✅','Etapa na sua lista: quero ver, assistindo, assistido'],['− T · E ＋','Temporada e episódio em que você parou'],['⏹️ Parei','Parou no meio (comum em séries longas). Guarda onde parou; ▶️ Retomar volta para Assistindo'],['↩','Tirar a marcação / desfazer']]],
  ['Minha lista',[['▶️ Assistir','Começar a ver'],['✓ Terminei','Vai para Assistidos e pergunta o que achou'],['⭐ Avaliar','Dizer o que achou de algo que já viu'],['✅ Assistidos','Tudo o que você já viu: terminados, ❤️, 😐 e 👎']]],
  ['Streaming',[['Logo com borda verde','Streaming que você assina (marque em Ajustes)'],['+2','Mais streamings onde também está'],['💰','Só aluguel ou compra']]],
  ['Menu de baixo',[['🔎','Buscar títulos'],['❤️','Seus favoritos e seu gosto'],['✨','Indicações para você e 🆕 Lançamentos'],['📋','Sua lista'],['💬','Mural com os amigos'],['👥','Aprovar pessoas e convites (só você)'],['⚙️','Ajustes, compartilhar, instalar']]]
@@ -663,8 +664,8 @@ function renderSheet(){
   const info=[m.vote?`★ ${(+m.vote).toFixed(1)}${m.votes?` <span class="muted">(${m.votes>=1000?(m.votes/1000).toFixed(1).replace('.',',')+' mil':m.votes} votos)</span>`:''}`:'',S.favs.length?`🎯 Combina ${matchPct(m,pr)}%`:'',a&&(a[0]||a[1])?`${m.type==='movie'?'🏆 Oscar':'🏆 Emmy'}: ${a[0]} · 🎖️ ${a[1]}`:''].filter(Boolean).map(x=>`<div>${x}</div>`).join('');
   let lista;
   if(l){
-    lista=`<div class="sgrid3">${B('lstate','data-s="todo"','🍿','Quero ver',st.ls==='todo')}${B('lstate','data-s="watching"','▶️','Assistindo',st.ls==='watching')}${B('lstate','data-s="done"','✅','Assistido',st.ls==='done')}</div>`+
-      (m.type==='tv'&&st.ls==='watching'?`<div class="step"><span>Temporada</span><button data-act="ep" data-d="-s" data-uid="${uid}" aria-label="Temporada anterior">−</button><b>${l.season||1}</b><button data-act="ep" data-d="s" data-uid="${uid}" aria-label="Próxima temporada">＋</button></div>
+    lista=`<div class="sgrid4">${B('lstate','data-s="todo"','🍿','Quero ver',st.ls==='todo')}${B('lstate','data-s="watching"','▶️','Assistindo',st.ls==='watching')}${B('lstate','data-s="stopped"','⏹️','Parei',st.ls==='stopped')}${B('lstate','data-s="done"','✅','Assistido',st.ls==='done')}</div>`+
+      (m.type==='tv'&&(st.ls==='watching'||st.ls==='stopped')?`<div class="step"><span>Temporada</span><button data-act="ep" data-d="-s" data-uid="${uid}" aria-label="Temporada anterior">−</button><b>${l.season||1}</b><button data-act="ep" data-d="s" data-uid="${uid}" aria-label="Próxima temporada">＋</button></div>
         <div class="step"><span>Episódio</span><button data-act="ep" data-d="-1" data-uid="${uid}" aria-label="Episódio anterior">−</button><b>${l.ep||1}</b><button data-act="ep" data-d="1" data-uid="${uid}" aria-label="Próximo episódio">＋</button></div>`:'')+
       `<button class="sb wide" data-act="rm" data-uid="${uid}">✕ Tirar da lista</button>`;
   }else lista=`<div class="sgrid3">${B('list','','＋','Quero ver',false)}${B('react','data-r="maybe"','🤷','Talvez',st.r==='maybe')}${B('react','data-r="skip"','🚫','Sem interesse',st.r==='skip')}</div>`;
@@ -702,7 +703,7 @@ function react(uid,r){
   const m=findItem(uid);if(!m)return;const prev=S.reac[uid],fi=S.favs.findIndex(f=>f.uid===uid),prevFav=fi>-1&&r!=='maybe'?S.favs[fi]:null;
   if(prevFav)S.favs.splice(fi,1);
   S.reac[uid]={r,at:Date.now(),item:itemLite(m)};
-  if((r==='ok'||r==='bad')){const l=S.list.find(x=>x.uid===uid);if(l){l.watched=true;l.watching=false}}
+  if((r==='ok'||r==='bad')){const l=S.list.find(x=>x.uid===uid);if(l){l.watched=true;l.watching=false;l.stopped=false}}
   save();closeModal();rerenderAll();
   toast(`${REACT[r].i} ${REACT[r].n}: ${m.title}`,()=>{if(prev)S.reac[uid]=prev;else delete S.reac[uid];if(prevFav&&!isFav(uid))S.favs.push(prevFav);save();syncBtns(uid);rerenderAll();toast('Desfeito')});
 }
@@ -1034,7 +1035,7 @@ function renderList(){
   const f=$('#lFilter').value,pv=$('#lProv').value,lt=$('#lType').value;
   // contagens no seletor
   const cnt=r=>Object.values(S.reac).filter(x=>x.r===r).length;
-  const lab={todo:`🍿 Para assistir (${S.list.filter(x=>!x.watched&&!x.watching).length})`,watching:`▶️ Assistindo (${S.list.filter(x=>x.watching&&!x.watched).length})`,maybe:`🤷 Talvez (${cnt('maybe')})`,done:`✅ Assistidos (${watchedAll().length})`,all:`Todos da lista (${S.list.length})`,bad:`👎 Não gostei (${cnt('bad')})`,ok:`😐 Achei ok (${cnt('ok')})`,skip:`🚫 Sem interesse (${cnt('skip')})`};
+  const lab={todo:`🍿 Para assistir (${S.list.filter(x=>!x.watched&&!x.watching&&!x.stopped).length})`,watching:`▶️ Assistindo (${S.list.filter(x=>x.watching&&!x.watched&&!x.stopped).length})`,stopped:`⏹️ Parei de assistir (${S.list.filter(x=>x.stopped&&!x.watched).length})`,maybe:`🤷 Talvez (${cnt('maybe')})`,done:`✅ Assistidos (${watchedAll().length})`,all:`Todos da lista (${S.list.length})`,bad:`👎 Não gostei (${cnt('bad')})`,ok:`😐 Achei ok (${cnt('ok')})`,skip:`🚫 Sem interesse (${cnt('skip')})`};
   [...$('#lFilter').options].forEach(o=>{if(lab[o.value])o.textContent=lab[o.value]});
   $('#lProv').hidden=!!REACT[f];
   if(REACT[f]){
@@ -1048,7 +1049,7 @@ function renderList(){
   }
   const provs=new Set();S.list.forEach(m=>m.prov&&m.prov.flat.forEach(x=>provs.add(short(x.name))));
   $('#lProv').innerHTML='<option value="">Qualquer streaming</option>'+[...provs].sort().map(n=>`<option${n===pv?' selected':''}>${esc(n)}</option>`).join('')+`<option value="__none"${pv==='__none'?' selected':''}>Fora do streaming</option>`;
-  const st=m=>m.watched?'done':m.watching?'watching':'todo';
+  const st=m=>m.watched?'done':m.stopped?'stopped':m.watching?'watching':'todo';
   const arr=(f==='done'?watchedAll():S.list).filter(m=>typePass(m,lt)&&(f==='all'||f==='done'||st(m)===f)&&(!pv||(pv==='__none'?!(m.prov&&m.prov.flat.length):m.prov&&m.prov.flat.some(x=>short(x.name)===pv))));
   arr.forEach(m=>ITEMS.set(m.uid,m));
   {const need=arr.filter(m=>m.prov===undefined&&!PCACHE.has(m.uid)&&listItem(m.uid)).slice(0,30);if(need.length&&KEY())pool(need,4,async m=>{try{await getProv(m)}catch{m.prov=null}setPv(m.uid,m.prov)}).then(save)}
@@ -1058,9 +1059,9 @@ function renderList(){
 $('#lType').value=store.get('rf_ltype','all');
 ['#lFilter','#lProv','#lType'].forEach(s=>$(s).addEventListener('change',()=>{store.set('rf_ltype',$('#lType').value);renderList()}));
 function listText(){
-  const todo=S.list.filter(m=>!m.watched&&!m.watching),done=S.list.filter(m=>m.watched),ing=S.list.filter(m=>m.watching&&!m.watched);
+  const todo=S.list.filter(m=>!m.watched&&!m.watching&&!m.stopped),done=S.list.filter(m=>m.watched),ing=S.list.filter(m=>m.watching&&!m.watched&&!m.stopped),stp=S.list.filter(m=>m.stopped&&!m.watched);
   const line=m=>`• ${m.title}${m.year?` (${m.year})`:''} — ${kindOf(m)} — 📺 ${provText(m.prov)}`;
-  return`🎬 MINHA LISTA\n\n`+(ing.length?`▶️ Assistindo (${ing.length}):\n${ing.map(m=>line(m)+(m.type==='tv'?` — T${m.season||1} E${m.ep||1}`:'')).join('\n')}\n\n`:'')+`🍿 Vou assistir (${todo.length}):\n${todo.map(line).join('\n')||'—'}`+(done.length?`\n\n✅ Assistidos (${done.length}):\n${done.map(line).join('\n')}`:'')+`\n\nFeito no Radar de Filmes: https://julianocz.github.io/radar-filmes/`;
+  return`🎬 MINHA LISTA\n\n`+(ing.length?`▶️ Assistindo (${ing.length}):\n${ing.map(m=>line(m)+(m.type==='tv'?` — T${m.season||1} E${m.ep||1}`:'')).join('\n')}\n\n`:'')+(stp.length?`⏹️ Parei de assistir (${stp.length}):\n${stp.map(m=>line(m)+(m.type==='tv'?` — parei em T${m.season||1} E${m.ep||1}`:'')).join('\n')}\n\n`:'')+`🍿 Vou assistir (${todo.length}):\n${todo.map(line).join('\n')||'—'}`+(done.length?`\n\n✅ Assistidos (${done.length}):\n${done.map(line).join('\n')}`:'')+`\n\nFeito no Radar de Filmes: https://julianocz.github.io/radar-filmes/`;
 }
 function favsText(){
   const grp={Filmes:[],Séries:[],'Desenhos e animes':[]};
@@ -1133,7 +1134,7 @@ document.addEventListener('click',e=>{
   else if(act==='more')loadMore();
   else if(act==='more1'||act==='open')openSheet(uid);
   else if(act==='synx')b.classList.toggle('open');
-  else if(act==='sfav'){const fv=isFav(uid);toggleFav(uid);if(!fv){const l=listItem(uid);if(l&&!l.watched){l.watched=true;l.watching=false;save()}}rerenderAll()}
+  else if(act==='sfav'){const fv=isFav(uid);toggleFav(uid);if(!fv){const l=listItem(uid);if(l&&!l.watched&&!l.stopped){l.watched=true;l.watching=false;save()}}rerenderAll()}
   else if(act==='react')react(uid,b.dataset.r);
   else if(act==='unreact')unreact(uid);
   else if(act==='goHidden'){$('#lFilter').value='bad';showTab('lista')}
@@ -1142,9 +1143,9 @@ document.addEventListener('click',e=>{
   else if(act==='nmore')loadNews(true);
   else if(act==='legend')openLegend();
   else if(act==='undo'){const f=UNDO;UNDO=null;$('#toast').classList.remove('show','act');if(f)f()}
-  else if(act==='lstate'){const m=S.list.find(x=>x.uid===uid);if(m){const prev={w:m.watched,g:m.watching};const st=b.dataset.s;m.watched=st==='done';m.watching=st==='watching';if(st==='watching'&&m.type==='tv'){m.season=m.season||1;m.ep=m.ep||1}save();renderList();
+  else if(act==='lstate'){const m=S.list.find(x=>x.uid===uid);if(m){const prev={w:m.watched,g:m.watching,s:m.stopped};const st=b.dataset.s;m.watched=st==='done';m.watching=st==='watching';m.stopped=st==='stopped';if(st==='watching'&&m.type==='tv'){m.season=m.season||1;m.ep=m.ep||1}save();renderList();
     if(st==='done'&&!prev.w&&!isFav(uid)&&!S.reac[uid])openRate(uid);
-    else toast({watching:`▶️ Assistindo: ${m.title}`,done:`✅ Assistido: ${m.title}`,todo:`🍿 De volta para Para assistir`}[st],()=>{m.watched=prev.w;m.watching=prev.g;save();renderList()})}}
+    else toast({watching:`▶️ Assistindo: ${m.title}`,done:`✅ Assistido: ${m.title}`,todo:`🍿 De volta para Para assistir`,stopped:`⏹️ Parou${m.type==='tv'?` em T${m.season||1} · E${m.ep||1}`:''}: ${m.title}`}[st],()=>{m.watched=prev.w;m.watching=prev.g;m.stopped=prev.s;save();renderList()})}}
   else if(act==='rate1')openRate(uid);
   else if(act==='rate'){const r=b.dataset.r;closeModal();if(r==='love'){if(!isFav(uid))toggleFav(uid);renderList();toast('❤️ Que bom! Vou indicar mais coisas assim.')}else if(r==='ok'||r==='bad')react(uid,r);else{renderList();toast('✅ Foi para Assistidos')}}
   else if(act==='ep'){const m=S.list.find(x=>x.uid===uid);if(m){const d=b.dataset.d;if(d==='s'){m.season=(m.season||1)+1;m.ep=1}else if(d==='-s'){m.season=Math.max(1,(m.season||1)-1)}else if(d==='-1'){m.ep=Math.max(1,(m.ep||1)-1)}else m.ep=(m.ep||1)+1;save();renderList()}}
@@ -1195,7 +1196,7 @@ const SHARE_TXT='🎬 Radar de Filmes: marca o que você curte e ele indica film
 $('#waShare').href='https://wa.me/?text='+encodeURIComponent(SHARE_TXT+'\n'+SITE);
 async function copyText(t,msg){try{await navigator.clipboard.writeText(t)}catch{const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();document.execCommand('copy');x.remove()}toast(msg)}
 // ---------- atualização automática: ao abrir ou voltar para o app, pega a versão nova sozinho ----------
-const APP_VERSION='2026.12.13-1156';
+const APP_VERSION='2026.12.13-1200';
 let swReg=null;
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').then(r=>swReg=r).catch(()=>{});
 const busyTyping=()=>{const a=document.activeElement;return!$('#modal').hidden||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value)};
@@ -1288,7 +1289,7 @@ else{
 }
 // ---------- favoritos e lista guardados na conta (sincroniza entre aparelhos) ----------
 const slimItem=x=>{const o={uid:x.uid,id:x.id,type:x.type,title:x.title||'',year:x.year||'',poster:x.poster||'',genres:x.genres||null,lang:x.lang||'',vote:x.vote||0};
-  if('watched' in x){o.watched=!!x.watched;o.watching=!!x.watching;if(x.season)o.season=x.season;if(x.ep)o.ep=x.ep;o.added=x.added||0;o.overview=(x.overview||'').slice(0,400);if(x.prov!==undefined)o.prov=x.prov}return o};
+  if('watched' in x){o.watched=!!x.watched;o.watching=!!x.watching;o.stopped=!!x.stopped;if(x.season)o.season=x.season;if(x.ep)o.ep=x.ep;o.added=x.added||0;o.overview=(x.overview||'').slice(0,400);if(x.prov!==undefined)o.prov=x.prov}return o};
 function mergeArr(a,b){const m=new Map();for(const x of[...(b||[]),...(a||[])])if(x&&x.uid)m.set(x.uid,{...(m.get(x.uid)||{}),...x});return[...m.values()]}
 async function cloudLoad(){
   if(!ME||!db)return;
@@ -1314,7 +1315,7 @@ function myLib(){
   const o={},put=(u,c)=>{if(u&&!o[u])o[u]=c};
   for(const f of S.favs)put(f.uid,'L');
   for(const[u,x]of Object.entries(S.reac))if(x.r==='bad')put(u,'B');else if(x.r==='ok')put(u,'O');
-  for(const m of S.list)put(m.uid,m.watched?'W':m.watching?'I':'T');
+  for(const m of S.list)put(m.uid,m.watched?'W':m.stopped?'S':m.watching?'I':'T');
   return o;
 }
 let profT=null;
@@ -1407,7 +1408,7 @@ async function delUser(id){
 }
 // ---------- amigos: perfis, gosto em comum e indicação direta ----------
 let PEOPLE={},unsubPeople=null,RECOS_IN=[],RECOS_OUT=[],unsubRin=null,unsubRout=null,FMODE=store.get('rf_fmode','inbox');
-const LIBTXT={L:['❤️','viu e gostou'],O:['😐','viu, achou ok'],B:['👎','viu e não gostou'],W:['✅','já viu'],I:['▶️','está assistindo'],T:['🍿','já está na lista']};
+const LIBTXT={L:['❤️','viu e gostou'],O:['😐','viu, achou ok'],B:['👎','viu e não gostou'],W:['✅','já viu'],I:['▶️','está assistindo'],S:['⏹️','parou de assistir'],T:['🍿','já está na lista']};
 const LIBV={L:1,O:.55,W:.65,B:0};
 function compat(p){
   if(!p)return null;
