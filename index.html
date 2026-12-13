@@ -197,7 +197,8 @@ nav button{white-space:nowrap}
 .syn{margin:0;color:#c3ccdb;font-size:14px;line-height:1.55;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
 .syn.open{-webkit-line-clamp:unset;display:block}
 .sheet h4{margin:6px 0 -2px;font:700 13px system-ui;color:var(--mut)}
-.sgrid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.sgrid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.sgrid4 .sb small{font-size:11.5px}
+.sgrid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.sgrid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.sgrid2 .sb{min-height:52px;flex-direction:row;gap:8px}.sgrid2 .sb span{font-size:20px}
+.sgrid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.sgrid4 .sb small{font-size:11.5px}
 .sb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:68px;border-radius:14px;border:1px solid var(--line);background:var(--card2);color:var(--ink);cursor:pointer;padding:6px 4px;-webkit-tap-highlight-color:transparent}
 .sb span{font-size:24px;line-height:1}.sb small{font:700 12.5px system-ui;color:var(--ink);text-align:center}
 .sb.sel{border:2px solid var(--acc);background:rgba(255,107,74,.16)}
@@ -668,7 +669,8 @@ function renderSheet(){
       (m.type==='tv'&&(st.ls==='watching'||st.ls==='stopped')?`<div class="step"><span>Temporada</span><button data-act="ep" data-d="-s" data-uid="${uid}" aria-label="Temporada anterior">−</button><b>${l.season||1}</b><button data-act="ep" data-d="s" data-uid="${uid}" aria-label="Próxima temporada">＋</button></div>
         <div class="step"><span>Episódio</span><button data-act="ep" data-d="-1" data-uid="${uid}" aria-label="Episódio anterior">−</button><b>${l.ep||1}</b><button data-act="ep" data-d="1" data-uid="${uid}" aria-label="Próximo episódio">＋</button></div>`:'')+
       `<button class="sb wide" data-act="rm" data-uid="${uid}">✕ Tirar da lista</button>`;
-  }else lista=`<div class="sgrid3">${B('list','','＋','Quero ver',false)}${B('react','data-r="maybe"','🤷','Talvez',st.r==='maybe')}${B('react','data-r="skip"','🚫','Sem interesse',st.r==='skip')}</div>`;
+  }else lista=`<div class="sgrid4">${B('lset','data-s="todo"','🍿','Quero ver',false)}${B('lset','data-s="watching"','▶️','Assistindo',false)}${B('lset','data-s="stopped"','⏹️','Parei',false)}${B('lset','data-s="done"','✅','Assistido',false)}</div>
+    <div class="sgrid2">${B('react','data-r="maybe"','🤷','Talvez',st.r==='maybe')}${B('react','data-r="skip"','🚫','Sem interesse',st.r==='skip')}</div>`;
   $('#modal').innerHTML=`<div class="mbox sheet" role="dialog" aria-label="${esc(m.title)}"><div class="grab"></div>
     <div class="shead">${m.poster?`<img src="${IMG}w342${esc(m.poster)}" alt="">`:`<div class="noimg2">${esc(m.title)}</div>`}
       <div class="si"><h3>${esc(m.title)}</h3><div class="meta">${esc(m.year||'—')} · ${kindOf(m)}</div>${g?`<div class="meta">${esc(g)}</div>`:''}${info?`<div class="sinfo">${info}</div>`:''}<div class="bdgs2">${badges(st)}</div></div>
@@ -677,7 +679,7 @@ function renderSheet(){
     ${m.overview?`<p class="syn" data-act="synx" title="Toque para ler tudo">${esc(m.overview)}</p>`:''}
     <h4>Já assistiu? O que achou</h4>
     <div class="sgrid3">${B('sfav','','❤️','Gostei',st.fav)}${B('react','data-r="ok"','😐','Achei ok',st.r==='ok')}${B('react','data-r="bad"','👎','Não gostei',st.r==='bad')}</div>
-    <h4>${l?'Na sua lista':'Ainda não assistiu?'}</h4>${lista}
+    <h4>${l?'Na sua lista':'Sua situação com esse título'}</h4>${lista}
     ${st.r?`<button class="sb wide" data-act="unreact" data-uid="${uid}">↩ Tirar a marcação “${REACT[st.r].n}”</button>`:''}
     ${(()=>{const fr=friendsOn(uid);return fr.length?`<h4>👥 Amigos</h4><div class="frs">${fr.map(({p,c})=>`<span class="fr">${avatar(p.photo,p.name)}${esc((p.name||'').split(' ')[0])} ${LIBTXT[c][0]} <small>${LIBTXT[c][1]}</small></span>`).join('')}</div>`:''})()}
     <div class="sfoot"><button class="btn" data-act="share1" data-uid="${uid}">💬 Indicar</button>${m.prov&&m.prov.link?`<a class="btn alt" href="${esc(m.prov.link)}" target="_blank" rel="noopener">📺 Onde assistir</a>`:''}</div></div>`;
@@ -1138,7 +1140,7 @@ function showTab(t,fromPop){
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;
   const{act,uid}=b.dataset;
-  if(SHEET&&['fav','sfav','list','lstate','ep','rm','unreact'].includes(act))setTimeout(()=>{if(SHEET&&!$('#modal').hidden&&$('#modal .sheet'))renderSheet()},0);
+  if(SHEET&&['fav','sfav','list','lstate','lset','ep','rm','unreact'].includes(act))setTimeout(()=>{if(SHEET&&!$('#modal').hidden&&$('#modal .sheet'))renderSheet()},0);
   if(act==='tab')showTab(b.dataset.tab);
   else if(act==='fav')toggleFav(uid);
   else if(act==='list')toggleList(uid);
@@ -1167,6 +1169,9 @@ document.addEventListener('click',e=>{
   else if(act==='lstate'){const m=S.list.find(x=>x.uid===uid);if(m){const prev={w:m.watched,g:m.watching,s:m.stopped};const st=b.dataset.s;m.watched=st==='done';m.watching=st==='watching';m.stopped=st==='stopped';if(st==='watching'&&m.type==='tv'){m.season=m.season||1;m.ep=m.ep||1}save();renderList();
     if(st==='done'&&!prev.w&&!isFav(uid)&&!S.reac[uid])openRate(uid);
     else toast({watching:`▶️ Assistindo: ${m.title}`,done:`✅ Assistido: ${m.title}`,todo:`🍿 De volta para Para assistir`,stopped:`⏹️ Parou${m.type==='tv'?` em T${m.season||1} · E${m.ep||1}`:''}: ${m.title}`}[st],()=>{m.watched=prev.w;m.watching=prev.g;m.stopped=prev.s;save();renderList()})}}
+  else if(act==='lset'){const st=b.dataset.s;if(!listItem(uid))toggleList(uid);const m=listItem(uid);if(m){m.watched=st==='done';m.watching=st==='watching';m.stopped=st==='stopped';if(m.type==='tv'&&(st==='watching'||st==='stopped')){m.season=m.season||1;m.ep=m.ep||1}
+      if(st!=='todo'&&S.reac[uid]&&S.reac[uid].r!=='ok'&&S.reac[uid].r!=='bad')delete S.reac[uid];save();syncBtns(uid);rerenderAll();
+      if(st==='done'&&!isFav(uid)&&!S.reac[uid])openRate(uid);else toast({todo:'🍿 Na lista: quero ver',watching:'▶️ Na lista: assistindo',stopped:'⏹️ Na lista: parei de assistir',done:'✅ Marcado como assistido'}[st])}}
   else if(act==='rate1')openRate(uid);
   else if(act==='rate'){const r=b.dataset.r;closeModal();if(r==='love'){if(!isFav(uid))toggleFav(uid);renderList();toast('❤️ Que bom! Vou indicar mais coisas assim.')}else if(r==='ok'||r==='bad')react(uid,r);else{renderList();toast('✅ Foi para Assistidos')}}
   else if(act==='ep'){const m=S.list.find(x=>x.uid===uid);if(m){const d=b.dataset.d;if(d==='s'){m.season=(m.season||1)+1;m.ep=1}else if(d==='-s'){m.season=Math.max(1,(m.season||1)-1)}else if(d==='-1'){m.ep=Math.max(1,(m.ep||1)-1)}else m.ep=(m.ep||1)+1;save();renderList()}}
@@ -1217,7 +1222,7 @@ const SHARE_TXT='🎬 Radar de Filmes: marca o que você curte e ele indica film
 $('#waShare').href='https://wa.me/?text='+encodeURIComponent(SHARE_TXT+'\n'+SITE);
 async function copyText(t,msg){try{await navigator.clipboard.writeText(t)}catch{const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();document.execCommand('copy');x.remove()}toast(msg)}
 // ---------- atualização automática: ao abrir ou voltar para o app, pega a versão nova sozinho ----------
-const APP_VERSION='2026.12.13-1209';
+const APP_VERSION='2026.12.13-1331';
 let swReg=null;
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').then(r=>swReg=r).catch(()=>{});
 const busyTyping=()=>{const a=document.activeElement;return!$('#modal').hidden||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value)};
