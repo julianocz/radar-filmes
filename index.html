@@ -478,7 +478,8 @@ function card(m,o={}){
   let acts=`<button class="b fav${fav?' on':''}" data-act="fav" data-uid="${m.uid}">${fav?'❤️ Gostei':'🤍 Gostei'}</button>`;
   if(o.list){
     const rmB=`<button class="b g" data-act="rm" data-uid="${m.uid}" title="Tirar da lista">✕</button>`;
-    if(m.watched)acts=`<button class="b on2" data-act="lstate" data-s="todo" data-uid="${m.uid}" title="Voltar para Para assistir">✓ Assistido · ↩</button>${rmB}`;
+    if(m.watched){const fv=isFav(m.uid),rc=S.reac[m.uid];
+      acts=`<button class="b fav${fv?' on':''}" data-act="fav" data-uid="${m.uid}" title="Gostei">${fv?'❤️':'🤍'}</button>${!fv&&!rc?`<button class="b" data-act="rate1" data-uid="${m.uid}">⭐ Avaliar</button>`:''}<button class="b g" data-act="lstate" data-s="todo" data-uid="${m.uid}" title="Voltar para Para assistir (rever)">↩</button>${rmB}`}
     else if(m.watching)acts=`<button class="b on2" data-act="lstate" data-s="done" data-uid="${m.uid}">✓ Terminei</button><button class="b g" data-act="lstate" data-s="todo" data-uid="${m.uid}" title="Parar (voltar para Para assistir)">⏸</button>${rmB}`;
     else acts=`<button class="b" data-act="lstate" data-s="watching" data-uid="${m.uid}">▶️ Assistindo</button><button class="b g" data-act="lstate" data-s="done" data-uid="${m.uid}" title="Já vi">✓</button>${rmB}`;
     if(m.watching&&!m.watched&&m.type==='tv')acts=`<div class="prog"><span>📍 T${m.season||1} · E${m.ep||1}</span><button class="b" data-act="ep" data-d="1" data-uid="${m.uid}">+1 ep</button><button class="b" data-act="ep" data-d="s" data-uid="${m.uid}">+1 temp</button></div>`+acts;
@@ -540,6 +541,13 @@ function applyType(pr,t,ft){
   return pr;
 }
 const REACT={ok:{i:'😐',n:'Achei ok'},bad:{i:'👎',n:'Não gostei'},maybe:{i:'🤷',n:'Talvez'},skip:{i:'🚫',n:'Sem interesse'}};
+function openRate(uid){
+  const m=ITEMS.get(uid)||S.list.find(x=>x.uid===uid);if(!m)return;ITEMS.set(uid,ITEMS.get(uid)||m);
+  const B=(r,t,sub)=>`<button class="rbtn" data-act="rate" data-r="${r}" data-uid="${m.uid}"><span>${t}</span><small>${sub}</small></button>`;
+  $('#modal').innerHTML=`<div class="mbox" role="dialog" aria-label="O que achou?"><div class="mini" style="background:none;padding:0">${m.poster?`<img src="${IMG}w185${esc(m.poster)}" alt="" style="width:54px;height:81px">`:''}<div class="mi"><h4>🎉 Terminou ${esc(m.title)}!</h4><span class="meta">O que você achou?</span></div></div>
+    <div class="rgrid">${B('love','❤️ Gostei','Vai para os favoritos e puxa parecidos')}${B('ok','😐 Achei ok','Não muda seu gosto')}${B('bad','👎 Não gostei','Evita parecidos')}${B('skip','⏭️ Depois','Avalio depois')}</div></div>`;
+  $('#modal').hidden=false;
+}
 function openReact(uid){
   const m=ITEMS.get(uid);if(!m)return;
   const B=(r,sub)=>`<button class="rbtn" data-act="react" data-r="${r}" data-uid="${m.uid}"><span>${REACT[r].i} ${REACT[r].n}</span><small>${sub}</small></button>`;
@@ -980,7 +988,10 @@ document.addEventListener('click',e=>{
   else if(act==='nmore')loadNews(true);
   else if(act==='undo'){const f=UNDO;UNDO=null;$('#toast').classList.remove('show','act');if(f)f()}
   else if(act==='lstate'){const m=S.list.find(x=>x.uid===uid);if(m){const prev={w:m.watched,g:m.watching};const st=b.dataset.s;m.watched=st==='done';m.watching=st==='watching';if(st==='watching'&&m.type==='tv'){m.season=m.season||1;m.ep=m.ep||1}save();renderList();
-    toast({watching:`▶️ Assistindo: ${m.title}`,done:`✅ Assistido: ${m.title}`,todo:`🍿 De volta para Para assistir`}[st],()=>{m.watched=prev.w;m.watching=prev.g;save();renderList()})}}
+    if(st==='done'&&!prev.w&&!isFav(uid)&&!S.reac[uid])openRate(uid);
+    else toast({watching:`▶️ Assistindo: ${m.title}`,done:`✅ Assistido: ${m.title}`,todo:`🍿 De volta para Para assistir`}[st],()=>{m.watched=prev.w;m.watching=prev.g;save();renderList()})}}
+  else if(act==='rate1')openRate(uid);
+  else if(act==='rate'){const r=b.dataset.r;closeModal();if(r==='love'){if(!isFav(uid))toggleFav(uid);renderList();toast('❤️ Que bom! Vou indicar mais coisas assim.')}else if(r==='ok'||r==='bad')react(uid,r);else{renderList();toast('✅ Foi para Assistidos')}}
   else if(act==='ep'){const m=S.list.find(x=>x.uid===uid);if(m){if(b.dataset.d==='s'){m.season=(m.season||1)+1;m.ep=1}else m.ep=(m.ep||1)+1;save();renderList()}}
   else if(act==='rm'){S.list=S.list.filter(x=>x.uid!==uid);save();renderList()}
   else if(act==='pick'){
@@ -1024,7 +1035,7 @@ const SHARE_TXT='🎬 Radar de Filmes: marca o que você curte e ele indica film
 $('#waShare').href='https://wa.me/?text='+encodeURIComponent(SHARE_TXT+'\n'+SITE);
 async function copyText(t,msg){try{await navigator.clipboard.writeText(t)}catch{const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();document.execCommand('copy');x.remove()}toast(msg)}
 // ---------- atualização automática: ao abrir ou voltar para o app, pega a versão nova sozinho ----------
-const APP_VERSION='2026.12.13-1045';
+const APP_VERSION='2026.12.13-1050';
 let swReg=null;
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').then(r=>swReg=r).catch(()=>{});
 const busyTyping=()=>{const a=document.activeElement;return!$('#modal').hidden||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value)};
