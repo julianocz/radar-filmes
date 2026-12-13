@@ -65,6 +65,23 @@ service cloud.firestore {
         allow delete: if request.auth != null && (resource.data.authorUid == request.auth.uid || isAdmin());
       }
     }
+    // Perfil visível só para amigos aprovados: nome, foto, gosto por gênero e situação dos títulos.
+    match /profiles/{uid} {
+      allow read: if isApproved() || isAdmin();
+      allow write: if request.auth != null && request.auth.uid == uid && (isApproved() || isAdmin());
+    }
+    // Indicação direta: só quem mandou e quem recebeu veem. Quem recebe só marca visto e responde.
+    match /recos/{id} {
+      allow read: if request.auth != null && (resource.data.toUid == request.auth.uid || resource.data.fromUid == request.auth.uid || isAdmin());
+      allow create: if (isApproved() || isAdmin())
+        && request.resource.data.fromUid == request.auth.uid
+        && request.resource.data.toUid is string && request.resource.data.toUid != request.auth.uid
+        && request.resource.data.text is string && request.resource.data.text.size() <= 1000;
+      allow update: if request.auth != null && resource.data.toUid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seen', 'reply', 'repliedAt'])
+        && (!('reply' in request.resource.data) || request.resource.data.reply.size() <= 300);
+      allow delete: if request.auth != null && (resource.data.toUid == request.auth.uid || resource.data.fromUid == request.auth.uid || isAdmin());
+    }
     // Chave do TMDB compartilhada: só aprovados leem, só o admin altera.
     match /config/{doc} {
       allow read: if isApproved() || isAdmin();
