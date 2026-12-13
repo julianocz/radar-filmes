@@ -277,6 +277,12 @@ a.apk{text-decoration:none;display:inline-flex;align-items:center}
   </section>
 
   <section class="tab" id="tab-admin">
+    <div class="panel">
+      <h2>🎟️ Convites</h2>
+      <p class="hint">Gere um código e mande para a pessoa. Quem entrar com o Google usando o código já fica <b>aprovado na hora</b>. Cada código vale para <b>1 pessoa</b> e expira em <b>7 dias</b>.</p>
+      <form class="row" id="fInvite"><input type="text" id="invNote" maxlength="40" placeholder="Para quem? (opcional, ex.: Mãe)"><button class="btn" type="submit">🎟️ Gerar convite</button></form>
+      <div id="invites" style="margin-top:10px"></div>
+    </div>
     <h2>Quem pode usar o app</h2>
     <p class="hint">Quem entra com o Google aparece aqui como <b>pendente</b>. Só quem você aprovar consegue usar.</p>
     <div class="bar"><select id="uFilter"><option value="pending">Pendentes</option><option value="approved">Aprovados</option><option value="blocked">Bloqueados</option><option value="all">Todos</option></select></div>
@@ -977,6 +983,8 @@ document.addEventListener('click',e=>{
   else if(act==='glogin')googleLogin();
   else if(act==='urecheck')location.reload();
   else if(act==='uset')setUser(b.dataset.id,b.dataset.s);
+  else if(act==='invcopy')copyText(invMsg(b.dataset.id),'Convite copiado! Cole no WhatsApp.');
+  else if(act==='invdel'){const id=b.dataset.id;if(delArm!=='inv'+id){delArm='inv'+id;toast('Toque no ✕ de novo para apagar o convite');setTimeout(()=>{if(delArm==='inv'+id)delArm=''},3000)}else{delArm='';db.collection('invites').doc(id).delete().catch(e=>toast('Erro: '+e.message))}}
   else if(act==='udel')delUser(b.dataset.id);
   else if(act==='share'){if(navigator.share)navigator.share({title:'Radar de Filmes',text:SHARE_TXT,url:SITE}).catch(()=>{});else copyText(SHARE_TXT+'\n'+SITE,'Link copiado! Cole no WhatsApp.')}
   else if(act==='copyLink')copyText(SHARE_TXT+'\n'+SITE,'Link copiado!');
@@ -1003,7 +1011,7 @@ const SHARE_TXT='🎬 Radar de Filmes: marca o que você curte e ele indica film
 $('#waShare').href='https://wa.me/?text='+encodeURIComponent(SHARE_TXT+'\n'+SITE);
 async function copyText(t,msg){try{await navigator.clipboard.writeText(t)}catch{const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();document.execCommand('copy');x.remove()}toast(msg)}
 // ---------- atualização automática: ao abrir ou voltar para o app, pega a versão nova sozinho ----------
-const APP_VERSION='2026.12.13-0118';
+const APP_VERSION='2026.12.13-0202';
 let swReg=null;
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').then(r=>swReg=r).catch(()=>{});
 const busyTyping=()=>{const a=document.activeElement;return!$('#modal').hidden||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value)};
@@ -1030,6 +1038,9 @@ setTimeout(()=>checkUpdate(true),1500);
 try{if(sessionStorage.getItem('rf_updated')){sessionStorage.removeItem('rf_updated');setTimeout(()=>toast('✨ App atualizado para a versão nova'),900)}}catch{}
 
 // ---------- acesso: login Google + aprovação ----------
+// convite vindo do link (#convite-ABC123)
+{const h=location.hash.match(/^#convite-([A-Za-z0-9]{4,12})$/);if(h){store.set('rf_invite',h[1].toUpperCase());try{history.replaceState(null,'',location.pathname)}catch{}}}
+const INV=()=>store.get('rf_invite','');
 const gate=$('#gate'),FB=window.RADAR_FIREBASE||{};
 const isApp=matchMedia('(display-mode: standalone)').matches||document.referrer.startsWith('android-app://');
 if(isApp)$('#apkPanel').hidden=true;
@@ -1039,6 +1050,7 @@ const GICON='<svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.1H42V20H2
 const gateShow=h=>{gate.innerHTML=`<div class="gbox">${LOGO}${h}</div>`;gate.hidden=false;document.body.classList.add('locked')};
 const gateHide=()=>{gate.hidden=true;document.body.classList.remove('locked')};
 const loginScreen=(err='')=>gateShow(`<h2>Radar de Filmes</h2><p>Indicações de filmes, séries e animes pelo seu gosto, com onde assistir.</p>
+  ${INV()?`<p style="color:var(--ok)">🎟️ Convite <b>${esc(INV())}</b> pronto! Entre com o Google para ativar.</p>`:''}
   <button class="gbtn" data-act="glogin">${GICON}Entrar com Google</button>${err?`<p class="gerr">${esc(err)}</p>`:''}${APK}`);
 let started=false;
 function startApp(){
@@ -1064,6 +1076,7 @@ else{
     const ref=db.collection('users').doc(u.uid);
     unsubMe=ref.onSnapshot(async snap=>{
       if(!snap.exists){
+        if(!IS_ADMIN&&INV()){const ok=await redeemInvite(INV(),false);if(ok)return}
         try{await ref.set({email:u.email||'',name:u.displayName||'',photo:u.photoURL||'',status:IS_ADMIN?'approved':'pending',createdAt:firebase.firestore.FieldValue.serverTimestamp()})}
         catch(e){gateShow(`<h2>Erro</h2><p class="gerr">${esc(e.message)}</p><button class="btn alt" data-act="logout">Sair</button>`)}
         return;
@@ -1072,12 +1085,18 @@ else{
       $('#acct').hidden=false;$('#acctMail').textContent='Conectado como '+(u.email||'');
       if(st==='approved'||IS_ADMIN){
         try{const c=await db.collection('config').doc('tmdb').get();SHARED=c.exists?String(c.data().key||''):''}catch{SHARED=''}
-        $('#navAdmin').hidden=!IS_ADMIN;if(IS_ADMIN){$('#sharedKey').value=SHARED;watchUsers()}
+        $('#navAdmin').hidden=!IS_ADMIN;if(IS_ADMIN){$('#sharedKey').value=SHARED;watchUsers();watchInvites()}
         startApp();cloudLoad();watchPosts();
       }else if(st==='blocked'){
         started=false;gateShow(`<h2>Acesso não liberado</h2><p>A conta <b>${esc(u.email)}</b> não tem permissão para usar o app.</p><button class="btn alt" data-act="logout">Entrar com outra conta</button>`);
       }else{
-        started=false;gateShow(`<h2>Aguardando aprovação ⏳</h2><p>Seu pedido foi enviado com a conta <b>${esc(u.email)}</b>. Assim que for aprovado, o app abre sozinho.</p><button class="btn" data-act="urecheck">Verificar de novo</button><button class="btn alt" data-act="logout">Sair</button>`);
+        started=false;
+        const showPending=()=>gateShow(`<h2>Aguardando aprovação ⏳</h2><p>Seu pedido foi enviado com a conta <b>${esc(u.email)}</b>. Assim que for aprovado, o app abre sozinho.</p>
+          <form class="row" id="fCode" style="width:100%"><input type="text" id="codeIn" maxlength="12" placeholder="Tem um código de convite?" autocomplete="off" style="text-transform:uppercase;flex:1"><button class="btn" type="submit">Usar</button></form>
+          <p class="gerr" id="codeErr" hidden></p>
+          <button class="btn alt" data-act="urecheck">Verificar de novo</button><button class="btn alt" data-act="logout">Sair</button>`);
+        if(INV()&&!INVTRIED.has(INV())){INVTRIED.add(INV());gateShow('<p>Ativando seu convite…</p>');redeemInvite(INV(),true).then(ok=>{if(!ok)showPending()})}
+        else showPending();
       }
     },e=>gateShow(`<h2>Erro</h2><p class="gerr">${esc(e.message)}</p><button class="btn alt" data-act="logout">Sair</button>`));
   });
@@ -1118,6 +1137,43 @@ async function googleLogin(){
     else if(e.code!=='auth/popup-closed-by-user')loginScreen(e.message);
   }
 }
+// ---------- convites ----------
+const INVTRIED=new Set();let INVITES=[],unsubInv=null;
+const SITE_URL='https://julianocz.github.io/radar-filmes/';
+async function redeemInvite(code,existing){
+  code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(!code||!ME)return false;
+  const uref=db.collection('users').doc(ME.uid),iref=db.collection('invites').doc(code),FV=firebase.firestore.FieldValue,b=db.batch();
+  b.update(iref,{usedBy:ME.uid,usedEmail:ME.email||'',usedAt:FV.serverTimestamp()});
+  if(existing)b.update(uref,{status:'approved',invite:code});
+  else b.set(uref,{email:ME.email||'',name:ME.displayName||'',photo:ME.photoURL||'',status:'approved',invite:code,createdAt:FV.serverTimestamp()});
+  try{await b.commit();store.set('rf_invite','');toast('🎟️ Convite aceito! Bem-vindo ao Radar.');return true}
+  catch(e){store.set('rf_invite','');const el=$('#codeErr');if(el){el.textContent='Código inválido, já usado ou expirado.';el.hidden=false}else toast('🎟️ Esse convite é inválido, já foi usado ou expirou. Seu pedido foi enviado para aprovação.');return false}
+}
+document.addEventListener('submit',e=>{if(e.target.id!=='fCode')return;e.preventDefault();const c=$('#codeIn').value.trim();if(c)redeemInvite(c,true)});
+const genCode=()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',r=new Uint32Array(6);crypto.getRandomValues(r);return[...r].map(x=>A[x%A.length]).join('')};
+const invLink=c=>SITE_URL+'#convite-'+c;
+const invMsg=c=>`🎬 Te convidei para o Radar de Filmes! Ele indica filmes, séries e animes pelo seu gosto e mostra onde assistir.\nAbre este link no celular e entra com o Google: ${invLink(c)}\n(código: ${c})`;
+function watchInvites(){
+  if(unsubInv||!IS_ADMIN)return;
+  unsubInv=db.collection('invites').onSnapshot(q=>{INVITES=q.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'})})).sort((a,b)=>((b.createdAt&&b.createdAt.seconds)||0)-((a.createdAt&&a.createdAt.seconds)||0));renderInvites()},e=>{$('#invites').innerHTML=`<p class="gerr">Erro nos convites: ${esc(e.message)}</p>`});
+}
+function renderInvites(){
+  const now=Date.now();
+  $('#invites').innerHTML=INVITES.length?INVITES.slice(0,40).map(v=>{
+    const exp=v.expiresAt&&v.expiresAt.toMillis&&v.expiresAt.toMillis()<now,used=!!v.usedBy;
+    const st=used?`<span class="st approved">Usado</span>`:exp?`<span class="st blocked">Expirou</span>`:`<span class="st pending">Disponível</span>`;
+    const info=used?`por ${esc(v.usedEmail||'')}`:exp?'':`até ${v.expiresAt&&v.expiresAt.toDate?v.expiresAt.toDate().toLocaleDateString('pt-BR'):''}`;
+    return`<div class="urow" style="padding:10px 0"><div class="ui"><b style="font-family:ui-monospace,monospace;letter-spacing:2px;font-size:17px">${esc(v.id)}</b><span>${esc(v.note||'')}${v.note&&info?' · ':''}${info}</span></div>${st}
+      <div class="ua">${!used&&!exp?`<a class="b" href="https://wa.me/?text=${encodeURIComponent(invMsg(v.id))}" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">💬</a><button class="b" data-act="invcopy" data-id="${esc(v.id)}" title="Copiar">📋</button>`:''}<button class="b" data-act="invdel" data-id="${esc(v.id)}" title="Apagar">✕</button></div></div>`}).join(''):'<p class="muted">Nenhum convite ainda.</p>';
+}
+$('#fInvite').addEventListener('submit',async e=>{
+  e.preventDefault();if(!IS_ADMIN)return;const code=genCode(),note=$('#invNote').value.trim();
+  try{await db.collection('invites').doc(code).set({note,createdBy:ME.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp(),expiresAt:firebase.firestore.Timestamp.fromMillis(Date.now()+7*864e5),usedBy:null,usedEmail:null,usedAt:null});
+    $('#invNote').value='';
+    if(navigator.share){try{await navigator.share({title:'Convite Radar de Filmes',text:invMsg(code)})}catch{}}else copy(invMsg(code));
+    toast(`🎟️ Convite ${code} criado`);
+  }catch(err){toast('Erro: '+err.message)}
+});
 function watchUsers(){
   if(unsubUsers||!IS_ADMIN)return;
   unsubUsers=db.collection('users').onSnapshot(q=>{

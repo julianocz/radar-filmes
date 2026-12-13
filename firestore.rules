@@ -12,11 +12,32 @@ service cloud.firestore {
     }
     // Cada pessoa pode criar só o próprio pedido (sempre como pendente) e ler o próprio status.
     // Só o admin lista, aprova, bloqueia ou remove.
+    // convite válido: estava livre antes e, depois desta gravação, ficou marcado para esta pessoa
+    function inviteOk(code) {
+      return code is string
+        && get(/databases/$(database)/documents/invites/$(code)).data.usedBy == null
+        && getAfter(/databases/$(database)/documents/invites/$(code)).data.usedBy == request.auth.uid;
+    }
     match /users/{uid} {
       allow read: if request.auth != null && (request.auth.uid == uid || isAdmin());
       allow create: if request.auth != null && request.auth.uid == uid
-        && (request.resource.data.status == 'pending' || isAdmin());
-      allow update, delete: if isAdmin();
+        && (request.resource.data.status == 'pending' || isAdmin()
+            || (request.resource.data.status == 'approved' && inviteOk(request.resource.data.invite)));
+      allow update: if isAdmin()
+        || (request.auth != null && request.auth.uid == uid
+            && resource.data.status == 'pending' && request.resource.data.status == 'approved'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'invite'])
+            && inviteOk(request.resource.data.invite));
+      allow delete: if isAdmin();
+    }
+    // Convites: só o admin cria, vê e apaga. Quem usa só marca o próprio uso, uma vez, antes de expirar.
+    match /invites/{code} {
+      allow read, create, delete: if isAdmin();
+      allow update: if isAdmin()
+        || (request.auth != null && resource.data.usedBy == null
+            && resource.data.expiresAt > request.time
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usedBy', 'usedEmail', 'usedAt'])
+            && request.resource.data.usedBy == request.auth.uid);
     }
     // Favoritos, lista e streamings de cada pessoa: só ela mesma lê e grava (se aprovada).
     match /userdata/{uid} {
