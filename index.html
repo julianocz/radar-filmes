@@ -264,6 +264,7 @@ a.apk{text-decoration:none;display:inline-flex;align-items:center}
     <h2>Minha lista para assistir</h2>
     <div class="bar">
       <select id="lFilter"><option value="todo">🍿 Para assistir</option><option value="watching">▶️ Assistindo</option><option value="maybe">🤷 Talvez</option><option value="done">✅ Assistidos</option><option value="all">Todos da lista</option><option value="bad">👎 Não gostei</option><option value="ok">😐 Achei ok</option><option value="skip">🚫 Sem interesse</option></select>
+      <select id="lType" aria-label="Tipo"><option value="all">Todos os tipos</option><option value="movie">🎬 Filmes (com atores)</option><option value="tv">📺 Séries (com atores)</option><option value="anim">🎨 Desenhos e animes</option><option value="anime">🎌 Só animes</option></select>
       <select id="lProv"><option value="">Qualquer streaming</option></select>
       <button class="btn alt" data-act="refreshList">🔄 Atualizar streamings</button>
       <button class="btn" data-act="groupList">💬 Mandar para os amigos</button>
@@ -884,14 +885,14 @@ async function toggleList(uid){
   if(e.prov===undefined){try{e.prov=await getProv(e)}catch{e.prov=null}save()}
 }
 function renderList(){
-  const f=$('#lFilter').value,pv=$('#lProv').value;
+  const f=$('#lFilter').value,pv=$('#lProv').value,lt=$('#lType').value;
   // contagens no seletor
   const cnt=r=>Object.values(S.reac).filter(x=>x.r===r).length;
   const lab={todo:`🍿 Para assistir (${S.list.filter(x=>!x.watched&&!x.watching).length})`,watching:`▶️ Assistindo (${S.list.filter(x=>x.watching&&!x.watched).length})`,maybe:`🤷 Talvez (${cnt('maybe')})`,done:`✅ Assistidos (${S.list.filter(x=>x.watched).length})`,all:`Todos da lista (${S.list.length})`,bad:`👎 Não gostei (${cnt('bad')})`,ok:`😐 Achei ok (${cnt('ok')})`,skip:`🚫 Sem interesse (${cnt('skip')})`};
   [...$('#lFilter').options].forEach(o=>{if(lab[o.value])o.textContent=lab[o.value]});
   $('#lProv').hidden=!!REACT[f];
   if(REACT[f]){
-    const rs=Object.values(S.reac).filter(x=>x.r===f&&x.item).sort((a,b)=>b.at-a.at),mb=rs.map(x=>({...x.item,prov:PCACHE.get(x.item.uid)}));
+    const rs=Object.values(S.reac).filter(x=>x.r===f&&x.item&&typePass(x.item,lt)).sort((a,b)=>b.at-a.at),mb=rs.map(x=>({...x.item,prov:PCACHE.get(x.item.uid)}));
     mb.forEach(m=>ITEMS.set(m.uid,m));
     const tip={maybe:'Títulos que você deixou para pensar. Depois de 30 dias eles podem voltar às indicações.',bad:'Você viu e não gostou. Eles não aparecem nas indicações e afastam títulos parecidos.',ok:'Você viu e achou ok. Não aparecem mais nas indicações.',skip:'Sem interesse. Não aparecem mais nas indicações.'}[f];
     $('#list').innerHTML=mb.length?`<p class="hint" style="grid-column:1/-1;margin:0">${tip} Toque em <b>↩</b> para trazer de volta.</p>`+mb.map(m=>card(m,{hid:f})).join(''):empty(`Nada em ${REACT[f].i} ${REACT[f].n}.`);
@@ -902,12 +903,13 @@ function renderList(){
   const provs=new Set();S.list.forEach(m=>m.prov&&m.prov.flat.forEach(x=>provs.add(short(x.name))));
   $('#lProv').innerHTML='<option value="">Qualquer streaming</option>'+[...provs].sort().map(n=>`<option${n===pv?' selected':''}>${esc(n)}</option>`).join('')+`<option value="__none"${pv==='__none'?' selected':''}>Fora do streaming</option>`;
   const st=m=>m.watched?'done':m.watching?'watching':'todo';
-  const arr=S.list.filter(m=>(f==='all'||st(m)===f)&&(!pv||(pv==='__none'?!(m.prov&&m.prov.flat.length):m.prov&&m.prov.flat.some(x=>short(x.name)===pv))));
+  const arr=S.list.filter(m=>typePass(m,lt)&&(f==='all'||st(m)===f)&&(!pv||(pv==='__none'?!(m.prov&&m.prov.flat.length):m.prov&&m.prov.flat.some(x=>short(x.name)===pv))));
   arr.forEach(m=>ITEMS.set(m.uid,m));
   $('#list').innerHTML=arr.length?arr.map(m=>card(m,{list:1,prov:1})).join(''):empty(S.list.length?'Nada com esse filtro.':'Sua lista está vazia. Toque em <b>+ Lista</b> nas indicações.');
   syncBtns('');
 }
-['#lFilter','#lProv'].forEach(s=>$(s).addEventListener('change',renderList));
+$('#lType').value=store.get('rf_ltype','all');
+['#lFilter','#lProv','#lType'].forEach(s=>$(s).addEventListener('change',()=>{store.set('rf_ltype',$('#lType').value);renderList()}));
 function listText(){
   const todo=S.list.filter(m=>!m.watched&&!m.watching),done=S.list.filter(m=>m.watched),ing=S.list.filter(m=>m.watching&&!m.watched);
   const line=m=>`• ${m.title}${m.year?` (${m.year})`:''} — ${kindOf(m)} — 📺 ${provText(m.prov)}`;
@@ -1037,7 +1039,7 @@ const SHARE_TXT='🎬 Radar de Filmes: marca o que você curte e ele indica film
 $('#waShare').href='https://wa.me/?text='+encodeURIComponent(SHARE_TXT+'\n'+SITE);
 async function copyText(t,msg){try{await navigator.clipboard.writeText(t)}catch{const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();document.execCommand('copy');x.remove()}toast(msg)}
 // ---------- atualização automática: ao abrir ou voltar para o app, pega a versão nova sozinho ----------
-const APP_VERSION='2026.12.13-1053';
+const APP_VERSION='2026.12.13-1054';
 let swReg=null;
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').then(r=>swReg=r).catch(()=>{});
 const busyTyping=()=>{const a=document.activeElement;return!$('#modal').hidden||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value)};
