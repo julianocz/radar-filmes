@@ -19,7 +19,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-app
 .wrap{max-width:1180px;margin:0 auto;padding:0 14px 80px}
 header{position:sticky;top:0;z-index:20;background:rgba(11,15,23,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .top{max-width:1180px;margin:0 auto;padding:12px 14px 0;display:flex;align-items:center;gap:10px}
-.top h1{font-size:19px;margin:0;letter-spacing:-.2px}.top h1 b{color:var(--acc)}
+.top h1{font-size:19px;margin:0;letter-spacing:-.2px;flex:1}
+.helpb{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--card2);color:var(--ink);font:800 17px system-ui;cursor:pointer}
+.leg h4{margin:10px 0 4px;font-size:14px;color:var(--acc)}.leg dl{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;margin:0;font-size:14px}.leg dt{text-align:center;white-space:nowrap;font-weight:700}.leg dd{margin:0;color:var(--mut)}.top h1 b{color:var(--acc)}
 nav{max-width:1180px;margin:0 auto;display:flex;gap:4px;overflow-x:auto;padding:8px 10px 0}
 nav button{flex:none;background:none;border:0;color:var(--mut);padding:10px 12px;font:600 14px system-ui;border-bottom:3px solid transparent;cursor:pointer}
 nav button.on{color:var(--ink);border-color:var(--acc)}
@@ -158,7 +160,7 @@ a.apk{text-decoration:none;display:inline-flex;align-items:center}
 <body>
 <div id="gate"><div class="gbox"><img class="logo" src="icon-192.png" alt=""><p>Carregando…</p></div></div>
 <header>
-  <div class="top"><h1>🎬 Radar de <b>Filmes, Séries & Animes</b></h1></div>
+  <div class="top"><h1>🎬 Radar de <b>Filmes, Séries & Animes</b></h1><button class="helpb" data-act="legend" title="O que é cada ícone" aria-label="Legenda dos ícones">?</button></div>
   <nav>
     <button data-act="tab" data-tab="buscar" class="on"><span class="ic">🔎</span>Buscar</button>
     <button data-act="tab" data-tab="gostei"><span class="ic">❤️</span>Gostei<span class="n" id="nFav">0</span></button>
@@ -544,6 +546,18 @@ function applyType(pr,t,ft){
   return pr;
 }
 const REACT={ok:{i:'😐',n:'Achei ok'},bad:{i:'👎',n:'Não gostei'},maybe:{i:'🤷',n:'Talvez'},skip:{i:'🚫',n:'Sem interesse'}};
+const LEGEND=[
+ ['Nos cards',[['❤️ / 🤍','Gostei / ainda não. O que você gosta puxa indicações parecidas'],['+ Lista / ✓','Pôr na sua lista para assistir / já está na lista'],['⋯','Mais opções: 😐 Achei ok, 👎 Não gostei, 🤷 Talvez, 🚫 Sem interesse'],['💬','Indicar para os amigos (mural)'],['★ 7.8','Nota no TMDB'],['🎯 85%','Quanto combina com o seu gosto'],['🏆 / 🎖️','Oscars (filmes) ou Emmys (séries) ganhos / indicações']]],
+ ['Reações',[['😐','Achei ok: some das indicações, sem mudar seu gosto'],['👎','Não gostei: some e o app evita parecidos'],['🤷','Talvez: vai para a prateleira Talvez (volta em 30 dias)'],['🚫','Sem interesse: some de vez'],['↩','Trazer de volta / desfazer']]],
+ ['Minha lista',[['🍿','Para assistir'],['▶️','Assistindo agora'],['📍 T2 · E4','Onde você parou na série (+1 ep / +1 temp)'],['✓ Terminei','Vai para Assistidos e pergunta o que achou'],['⏸','Parar: volta para Para assistir'],['⭐ Avaliar','Dizer o que achou de algo que já assistiu'],['✅','Assistidos'],['✕','Tirar da lista']]],
+ ['Streaming',[['Borda verde','Streaming que você assina (marque em Ajustes)'],['+2','Mais streamings onde também está'],['💰','Só aluguel ou compra']]],
+ ['Menu de baixo',[['🔎','Buscar títulos'],['❤️','Seus favoritos e seu gosto'],['✨','Indicações para você e 🆕 Lançamentos'],['📋','Sua lista'],['💬','Mural com os amigos'],['👥','Aprovar pessoas e convites (só você)'],['⚙️','Ajustes, compartilhar, instalar']]]
+];
+function openLegend(){
+  $('#modal').innerHTML=`<div class="mbox leg" role="dialog" aria-label="Legenda"><h3>❔ O que é cada ícone</h3>${LEGEND.map(([t,rows])=>`<h4>${t}</h4><dl>${rows.map(([i,d])=>`<dt>${i}</dt><dd>${d}</dd>`).join('')}</dl>`).join('')}
+    <button class="btn" data-act="mclose" style="margin-top:8px">Entendi</button></div>`;
+  $('#modal').hidden=false;store.set('rf_legend_seen',1);
+}
 function openRate(uid){
   const m=ITEMS.get(uid)||S.list.find(x=>x.uid===uid);if(!m)return;ITEMS.set(uid,ITEMS.get(uid)||m);
   const B=(r,t,sub)=>`<button class="rbtn" data-act="rate" data-r="${r}" data-uid="${m.uid}"><span>${t}</span><small>${sub}</small></button>`;
@@ -990,6 +1004,7 @@ document.addEventListener('click',e=>{
   else if(act==='mode')setMode(b.dataset.m);
   else if(act==='nsrc'){NSRC=b.dataset.s;store.set('rf_nsrc',NSRC);$$('#nSrc .chip').forEach(c=>c.classList.toggle('on',c.dataset.s===NSRC));renderNews();if(!NEWS[NSRC])loadNews()}
   else if(act==='nmore')loadNews(true);
+  else if(act==='legend')openLegend();
   else if(act==='undo'){const f=UNDO;UNDO=null;$('#toast').classList.remove('show','act');if(f)f()}
   else if(act==='lstate'){const m=S.list.find(x=>x.uid===uid);if(m){const prev={w:m.watched,g:m.watching};const st=b.dataset.s;m.watched=st==='done';m.watching=st==='watching';if(st==='watching'&&m.type==='tv'){m.season=m.season||1;m.ep=m.ep||1}save();renderList();
     if(st==='done'&&!prev.w&&!isFav(uid)&&!S.reac[uid])openRate(uid);
@@ -1039,7 +1054,7 @@ const SHARE_TXT='🎬 Radar de Filmes: marca o que você curte e ele indica film
 $('#waShare').href='https://wa.me/?text='+encodeURIComponent(SHARE_TXT+'\n'+SITE);
 async function copyText(t,msg){try{await navigator.clipboard.writeText(t)}catch{const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();document.execCommand('copy');x.remove()}toast(msg)}
 // ---------- atualização automática: ao abrir ou voltar para o app, pega a versão nova sozinho ----------
-const APP_VERSION='2026.12.13-1054';
+const APP_VERSION='2026.12.13-1128';
 let swReg=null;
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').then(r=>swReg=r).catch(()=>{});
 const busyTyping=()=>{const a=document.activeElement;return!$('#modal').hidden||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value)};
@@ -1083,6 +1098,7 @@ const loginScreen=(err='')=>gateShow(`<h2>Radar de Filmes</h2><p>Indicações de
 let started=false;
 function startApp(){
   gateHide();
+  if(!store.get('rf_legend_seen',0))setTimeout(()=>toast('❔ Toque no ? lá em cima para ver o que é cada ícone'),4000);
   if(started)return;started=true;
   $('#keyTitle').textContent=SHARED?'Sua própria chave do TMDB (opcional)':'1. Chave do TMDB (grátis)';
   syncBtns('');
