@@ -993,7 +993,32 @@ const SITE='https://julianocz.github.io/radar-filmes/';
 const SHARE_TXT='🎬 Radar de Filmes: marca o que você curte e ele indica filmes, séries e animes da mesma linha, mostrando em qual streaming está passando. Abre no celular, entra com o Google e instala (no Android tem APK em Ajustes):';
 $('#waShare').href='https://wa.me/?text='+encodeURIComponent(SHARE_TXT+'\n'+SITE);
 async function copyText(t,msg){try{await navigator.clipboard.writeText(t)}catch{const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();document.execCommand('copy');x.remove()}toast(msg)}
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+// ---------- atualização automática: ao abrir ou voltar para o app, pega a versão nova sozinho ----------
+const APP_VERSION='2026.12.13-0114';
+let swReg=null;
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').then(r=>swReg=r).catch(()=>{});
+const busyTyping=()=>{const a=document.activeElement;return!$('#modal').hidden||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value)};
+let lastCheck=0,pendingUpdate=false;
+async function checkUpdate(force){
+  if(location.protocol!=='https:'||(!force&&Date.now()-lastCheck<60000))return;lastCheck=Date.now();
+  try{
+    const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;
+    const{v}=await r.json();if(!v||v===APP_VERSION)return;
+    if(swReg)try{await swReg.update()}catch{}
+    if(busyTyping()){pendingUpdate=true;toast('✨ Versão nova pronta. Atualiza quando você terminar.');return}
+    // evita ficar recarregando se o servidor ainda não terminou de publicar
+    let tried={};try{tried=JSON.parse(sessionStorage.getItem('rf_reload_try')||'{}')}catch{}
+    if(tried[v]&&Date.now()-tried[v]<120000)return;
+    tried[v]=Date.now();try{sessionStorage.setItem('rf_reload_try',JSON.stringify(tried));sessionStorage.setItem('rf_updated',v)}catch{}
+    location.reload();
+  }catch{}
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
+window.addEventListener('focus',()=>checkUpdate());
+setInterval(()=>{if(document.visibilityState==='visible')checkUpdate(pendingUpdate)},5*60000);
+document.addEventListener('focusout',()=>{if(pendingUpdate)setTimeout(()=>{if(!busyTyping())checkUpdate(true)},800)});
+setTimeout(()=>checkUpdate(true),1500);
+try{if(sessionStorage.getItem('rf_updated')){sessionStorage.removeItem('rf_updated');setTimeout(()=>toast('✨ App atualizado para a versão nova'),900)}}catch{}
 
 // ---------- acesso: login Google + aprovação ----------
 const gate=$('#gate'),FB=window.RADAR_FIREBASE||{};
