@@ -648,12 +648,12 @@ const LEGEND=[
 function openLegend(){
   $('#modal').innerHTML=`<div class="mbox leg" role="dialog" aria-label="Legenda"><h3>❔ O que é cada ícone</h3>${LEGEND.map(([t,rows])=>`<h4>${t}</h4><dl>${rows.map(([i,d])=>`<dt>${i}</dt><dd>${d}</dd>`).join('')}</dl>`).join('')}
     <button class="btn" data-act="mclose" style="margin-top:8px">Entendi</button></div>`;
-  $('#modal').hidden=false;store.set('rf_legend_seen',1);
+  showModal();store.set('rf_legend_seen',1);
 }
 // ---------- ficha do título (abre ao tocar no pôster ou no ⋯) ----------
 let SHEET=null;
 function findItem(uid){return ITEMS.get(uid)||listItem(uid)||S.favs.find(f=>f.uid===uid)||(S.reac[uid]&&S.reac[uid].item)||null}
-function openSheet(uid){SHEET=uid;renderSheet();$('#modal').hidden=false}
+function openSheet(uid){SHEET=uid;renderSheet();showModal()}
 function renderSheet(){
   const uid=SHEET,m=findItem(uid);if(!m)return;ITEMS.set(uid,m);
   if(m.prov===undefined&&PCACHE.has(uid))m.prov=PCACHE.get(uid);
@@ -687,7 +687,7 @@ function openRate(uid){
   const B=(r,t,sub)=>`<button class="rbtn" data-act="rate" data-r="${r}" data-uid="${m.uid}"><span>${t}</span><small>${sub}</small></button>`;
   $('#modal').innerHTML=`<div class="mbox" role="dialog" aria-label="O que achou?"><div class="mini" style="background:none;padding:0">${m.poster?`<img src="${IMG}w185${esc(m.poster)}" alt="" style="width:54px;height:81px">`:''}<div class="mi"><h4>🎉 Terminou ${esc(m.title)}!</h4><span class="meta">O que você achou?</span></div></div>
     <div class="rgrid">${B('love','❤️ Gostei','Vai para os favoritos e puxa parecidos')}${B('ok','😐 Achei ok','Não muda seu gosto')}${B('bad','👎 Não gostei','Evita parecidos')}${B('skip','⏭️ Depois','Avalio depois')}</div></div>`;
-  $('#modal').hidden=false;
+  showModal();
 }
 function openReact(uid){
   const m=ITEMS.get(uid);if(!m)return;
@@ -696,7 +696,7 @@ function openReact(uid){
     <p class="hint" style="margin:4px 0 0"><b>Já assistiu?</b></p><div class="rgrid">${B('ok','Some daqui, sem mudar seu gosto')}${B('bad','Some e evita parecidos')}</div>
     <p class="hint" style="margin:4px 0 0"><b>Ainda não assistiu?</b></p><div class="rgrid">${B('maybe','Guarda na prateleira Talvez')}${B('skip','Some de vez, pesa pouco no gosto')}</div>
     <button class="btn alt" data-act="mclose">Cancelar</button></div>`;
-  $('#modal').hidden=false;
+  showModal();
 }
 function rerenderAll(){const t=$('section.tab.on');if(!t)return;const id=t.id.replace('tab-','');if(id==='recs'){renderRecs();renderNews()}else if(id==='lista')renderList();else if(id==='gostei')renderFavs()}
 function react(uid,r){
@@ -1105,7 +1105,28 @@ $('#imp').addEventListener('change',async e=>{
 });
 
 // ---------- navegação e cliques ----------
-function showTab(t){
+// ---------- botão voltar do celular: fecha janelas, volta para Indicações e só sai com dois toques ----------
+const HOME='recs';let CUR_TAB='buscar',MODAL_PUSHED=false,lastExitTry=0,IGNORE_POP=false,PENDING_NAV=null;
+function showModal(){if($('#modal').hidden&&!MODAL_PUSHED){try{history.pushState({modal:1,tab:CUR_TAB},'')}catch{}MODAL_PUSHED=true}$('#modal').hidden=false}
+function navTab(t){
+  if(IGNORE_POP){PENDING_NAV=t;return}
+  if(t===CUR_TAB&&!PENDING_NAV)return;
+  try{const st=history.state||{};if(t===HOME)history.replaceState({tab:HOME},'');else if(st.tab===HOME&&!st.modal)history.pushState({tab:t},'');else history.replaceState({tab:t},'')}catch{}
+}
+window.addEventListener('popstate',e=>{
+  const st=e.state||{};
+  if(IGNORE_POP){IGNORE_POP=false;if(PENDING_NAV){const t=PENDING_NAV;PENDING_NAV=null;CUR_TAB=st.tab||CUR_TAB;navTab(t);CUR_TAB=t}return}
+  if(!$('#modal').hidden){MODAL_PUSHED=false;closeModalUI();if(st.tab&&st.tab!==CUR_TAB)showTab(st.tab,true);return}
+  if(st.exit){
+    if(Date.now()-lastExitTry<2200){history.back();return}
+    lastExitTry=Date.now();toast('Toque em voltar de novo para sair');try{history.pushState({tab:CUR_TAB},'')}catch{}return;
+  }
+  if(st.tab){showTab(st.tab,true);return}
+  showTab(HOME,true);
+});
+try{history.replaceState({exit:1},'');history.pushState({tab:HOME},'')}catch{}
+function showTab(t,fromPop){
+  if(!fromPop)navTab(t);CUR_TAB=t;
   $$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
   $$('section.tab').forEach(s=>s.classList.toggle('on',s.id==='tab-'+t));
   if(t==='gostei')renderFavs();if(t==='recs'){setMode(store.get('rf_mode','recs'),true)}if(t==='lista')renderList();
@@ -1196,7 +1217,7 @@ const SHARE_TXT='🎬 Radar de Filmes: marca o que você curte e ele indica film
 $('#waShare').href='https://wa.me/?text='+encodeURIComponent(SHARE_TXT+'\n'+SITE);
 async function copyText(t,msg){try{await navigator.clipboard.writeText(t)}catch{const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();document.execCommand('copy');x.remove()}toast(msg)}
 // ---------- atualização automática: ao abrir ou voltar para o app, pega a versão nova sozinho ----------
-const APP_VERSION='2026.12.13-1200';
+const APP_VERSION='2026.12.13-1202';
 let swReg=null;
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').then(r=>swReg=r).catch(()=>{});
 const busyTyping=()=>{const a=document.activeElement;return!$('#modal').hidden||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value)};
@@ -1244,7 +1265,7 @@ function startApp(){
   if(started)return;started=true;
   $('#keyTitle').textContent=SHARED?'Sua própria chave do TMDB (opcional)':'1. Chave do TMDB (grátis)';
   syncBtns('');
-  if(!KEY())showTab('ajustes');
+  if(!KEY())showTab('ajustes');else if(CUR_TAB==='buscar'&&!$('#sres').innerHTML)showTab(HOME);
 }
 let auth=null,db=null,ME=null,IS_ADMIN=false,unsubMe=null,unsubUsers=null,USERS=[];
 const fbOn=!!(FB.config&&FB.config.apiKey);
@@ -1441,7 +1462,8 @@ const postItem=x=>({uid:x.uid,id:x.id,type:x.type,title:x.title||'',year:x.year|
 const ago=ts=>{if(!ts||!ts.toDate)return'agora';const s=(Date.now()-ts.toDate())/1000;if(s<60)return'agora';if(s<3600)return`${Math.floor(s/60)} min`;if(s<86400)return`${Math.floor(s/3600)} h`;if(s<604800)return`${Math.floor(s/86400)} d`;return ts.toDate().toLocaleDateString('pt-BR')};
 const avatar=(src,name)=>src?`<img src="${esc(src)}" alt="" referrerpolicy="no-referrer">`:`<span class="av">${esc((name||'?')[0].toUpperCase())}</span>`;
 function needLogin(){if(!fbOn||!ME){toast('Entre com sua conta Google para falar com os amigos');return true}return false}
-function closeModal(){$('#modal').hidden=true;$('#modal').innerHTML='';SHARE=null;SHEET=null}
+function closeModalUI(){$('#modal').hidden=true;$('#modal').innerHTML='';SHARE=null;SHEET=null}
+function closeModal(){const pushed=MODAL_PUSHED&&history.state&&history.state.modal;MODAL_PUSHED=false;closeModalUI();if(pushed){IGNORE_POP=true;history.back()}}
 function openShare(sh){
   if(needLogin())return;SHARE=sh;
   let prev='';
@@ -1454,7 +1476,7 @@ function openShare(sh){
     <div class="chips" style="margin:0">${quick.map(q=>`<button class="chip" data-act="qtxt" data-t="${esc(q)}">${esc(q)}</button>`).join('')}</div>
     <textarea id="mtext" maxlength="1000" placeholder="${sh.type==='item'?'O que você achou? Ex.: essa série eu gostei, bem legal!':'Escreva algo sobre a lista (opcional)'}"></textarea>
     <div class="row"><button class="btn" data-act="pubpost" id="pubBtn" style="flex:1">Enviar</button><button class="btn alt" data-act="mclose">Cancelar</button></div></div>`;
-  $('#modal').hidden=false;renderPeoplePick();
+  showModal();renderPeoplePick();
 }
 function renderPeoplePick(){
   const sh=SHARE;if(!sh||!$('#mPeople'))return;
