@@ -132,6 +132,14 @@ a.apk{text-decoration:none;display:inline-flex;align-items:center}
 .rgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rbtn{display:flex;flex-direction:column;gap:2px;text-align:left;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--ink);font:700 15px system-ui;cursor:pointer;min-height:64px}.rbtn small{font:400 12px system-ui;color:var(--mut)}
 .lbl{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mut)}
 .seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:12px;max-width:480px}.seg button{flex:1;border:0;background:none;color:var(--mut);font:700 15px system-ui;padding:10px;border-radius:9px;cursor:pointer;min-height:44px}.seg button.on{background:var(--acc);color:#140804}
+#installBar{position:fixed;left:10px;right:10px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:120;background:#1d2533;border:1px solid var(--acc);border-radius:16px;padding:12px;display:flex;gap:10px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.55);max-width:520px;margin:0 auto}
+#installBar[hidden]{display:none}
+#installBar img{width:44px;height:44px;border-radius:11px;flex:none}
+#installBar .it{flex:1;font-size:14px;line-height:1.35}#installBar .it b{display:block;font-size:15px}
+#installBar .ib{display:flex;flex-direction:column;gap:6px;flex:none}
+#installBar .btn{min-height:38px;padding:8px 14px;font-size:14px}
+#installBar .x{background:none;border:0;color:var(--mut);font-size:13px;cursor:pointer;padding:4px}
+@media(min-width:701px){#installBar{bottom:20px}}
 .av{width:36px;height:36px;border-radius:50%;background:var(--acc);color:#140804;display:grid;place-items:center;font-weight:800;flex:none}.cmt .av{width:28px;height:28px;font-size:13px}
 .cform{display:flex;gap:6px}.cform input{flex:1;font-size:15px;padding:9px 10px}
 #modal{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.6);display:grid;place-items:end center;padding:0}
@@ -334,6 +342,7 @@ a.apk{text-decoration:none;display:inline-flex;align-items:center}
 </div>
 <div id="toast"></div>
 <div id="modal" hidden></div>
+<div id="installBar" hidden role="dialog" aria-label="Instalar o app"></div>
 
 <script src="firebase-config.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -994,7 +1003,7 @@ const SHARE_TXT='🎬 Radar de Filmes: marca o que você curte e ele indica film
 $('#waShare').href='https://wa.me/?text='+encodeURIComponent(SHARE_TXT+'\n'+SITE);
 async function copyText(t,msg){try{await navigator.clipboard.writeText(t)}catch{const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();document.execCommand('copy');x.remove()}toast(msg)}
 // ---------- atualização automática: ao abrir ou voltar para o app, pega a versão nova sozinho ----------
-const APP_VERSION='2026.12.13-0114';
+const APP_VERSION='2026.12.13-0118';
 let swReg=null;
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').then(r=>swReg=r).catch(()=>{});
 const busyTyping=()=>{const a=document.activeElement;return!$('#modal').hidden||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value)};
@@ -1244,6 +1253,33 @@ $('#fShared').addEventListener('submit',async e=>{
   e.preventDefault();const k=$('#sharedKey').value.trim();
   try{await db.collection('config').doc('tmdb').set({key:k});SHARED=k;toast('✅ Chave salva para todos os aprovados');loadProviders()}catch(err){toast('Erro: '+err.message)}
 });
+// ---------- convite para instalar: aparece quando o site é aberto no navegador do celular ----------
+{
+  const ua=navigator.userAgent,isIOS=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+  const isAndroid=/Android/i.test(ua),isMobile=isIOS||isAndroid;
+  const installed=()=>isApp||matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  const bar=$('#installBar');let deferred=null;
+  const dismissed=()=>Date.now()-store.get('rf_inst_dismiss',0)<3*864e5;
+  function hideInstall(){bar.hidden=true;bar.innerHTML=''}
+  function showInstall(){
+    if(installed()||!isMobile||dismissed())return;
+    let txt,btns;
+    if(deferred){txt='<b>Instale o Radar de Filmes</b>Fica com ícone na tela, abre em tela cheia e se atualiza sozinho.';btns='<button class="btn" data-act="instNow">📲 Instalar</button>'}
+    else if(isIOS&&/CriOS|FxiOS|EdgiOS/.test(ua)){txt='<b>Instale o app no iPhone</b>Abra este link no <b>Safari</b>, toque em <b>Compartilhar ⬆️</b> e depois em <b>Adicionar à Tela de Início</b>.';btns=''}
+    else if(isIOS){txt='<b>Instale o app no iPhone</b>Toque em <b>Compartilhar ⬆️</b> (barra de baixo) e depois em <b>Adicionar à Tela de Início</b>.';btns=''}
+    else{txt='<b>Instale o Radar de Filmes</b>Baixe o app ou use o menu <b>⋮ → Instalar app</b> do Chrome.';btns='<a class="btn apk" href="radar-filmes.apk" download="Radar de Filmes.apk">📲 Baixar app</a>'}
+    bar.innerHTML=`<img src="icon-192.png" alt=""><div class="it">${txt}</div><div class="ib">${btns}<button class="x" data-act="instNo">${btns?'Agora não':'Entendi'}</button></div>`;
+    bar.hidden=false;
+  }
+  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;showInstall()});
+  window.addEventListener('appinstalled',()=>{deferred=null;hideInstall();toast('✅ App instalado! Procure o ícone Radar na tela inicial.')});
+  document.addEventListener('click',async e=>{
+    const b=e.target.closest('[data-act="instNow"],[data-act="instNo"]');if(!b)return;
+    if(b.dataset.act==='instNo'){store.set('rf_inst_dismiss',Date.now());hideInstall();return}
+    if(!deferred)return;deferred.prompt();try{const c=await deferred.userChoice;if(c.outcome!=='accepted')store.set('rf_inst_dismiss',Date.now())}catch{}deferred=null;hideInstall();
+  });
+  setTimeout(showInstall,2500);
+}
 }
 </script>
 </body>
