@@ -207,7 +207,7 @@ nav button{white-space:nowrap}
 .sb:active{transform:scale(.97)}
 .sb.wide{flex-direction:row;min-height:48px;font:700 14px system-ui;gap:8px}
 .step{display:flex;align-items:center;gap:10px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:6px 8px 6px 14px}
-.step span{flex:1;font:700 14px system-ui}.step b{min-width:30px;text-align:center;font-size:18px;color:var(--gold)}
+.step span{flex:1;font:700 14px system-ui}.stepin{width:64px;text-align:center;font:800 18px system-ui;color:var(--gold);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 4px;min-height:44px}.stepin::-webkit-inner-spin-button{display:none}.step b{min-width:30px;text-align:center;font-size:18px;color:var(--gold)}
 .step button{width:44px;height:44px;border-radius:11px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:22px;cursor:pointer}
 .sfoot{display:flex;gap:8px;margin-top:2px}.sfoot .btn{flex:1;text-decoration:none;display:inline-flex;justify-content:center;align-items:center;min-height:48px}
 @media(max-width:360px){.acts .b{font-size:12px}.cb h3{font-size:14px}}
@@ -778,8 +778,10 @@ async function openPerson(id,name){
   }catch(e){$('#sres').innerHTML=empty('Erro: '+esc(e.message))}
 }
 function openSheet(uid){SHEET=uid;renderSheet();showModal()}
+let SHEET_LAST=null;
 function renderSheet(){
   const uid=SHEET,m=findItem(uid);if(!m)return;ITEMS.set(uid,m);
+  const oldBox=$('#modal .sheet'),keep=oldBox&&SHEET_LAST===uid?oldBox.scrollTop:0;SHEET_LAST=uid;
   if(m.prov===undefined&&PCACHE.has(uid))m.prov=PCACHE.get(uid);
   if(m.prov===undefined&&KEY()&&!m._pv){m._pv=1;getProv(m).catch(()=>{m.prov=null}).then(()=>{if(SHEET===uid&&$('#modal .sheet'))renderSheet()})}
   if(KEY()&&!m._det&&m.id){m._det=1;api(`${m.type}/${m.id}`,{append_to_response:'credits,videos',include_video_language:'pt,en,null'}).then(d=>{fillDetails(m,d);m.overview=d.overview||'';if(!m.vote)m.vote=d.vote_average||0;if(!m.votes)m.votes=d.vote_count||0;if(!m.poster)m.poster=d.poster_path||'';if(!m.genres||!m.genres.length)m.genres=(d.genres||[]).map(x=>x.id);if(!m.year)m.year=(d.release_date||d.first_air_date||'').slice(0,4);if(SHEET===uid&&$('#modal .sheet'))renderSheet()}).catch(()=>{})}
@@ -789,8 +791,8 @@ function renderSheet(){
   let lista;
   if(l){
     lista=`<div class="sgrid4">${B('lstate','data-s="todo"','🍿','Quero ver',st.ls==='todo')}${B('lstate','data-s="watching"','▶️','Assistindo',st.ls==='watching')}${B('lstate','data-s="stopped"','⏹️','Parei',st.ls==='stopped')}${B('lstate','data-s="done"','✅','Assistido',st.ls==='done')}</div>`+
-      (m.type==='tv'&&(st.ls==='watching'||st.ls==='stopped')?`<div class="step"><span>Temporada</span><button data-act="ep" data-d="-s" data-uid="${uid}" aria-label="Temporada anterior">−</button><b>${l.season||1}</b><button data-act="ep" data-d="s" data-uid="${uid}" aria-label="Próxima temporada">＋</button></div>
-        <div class="step"><span>Episódio</span><button data-act="ep" data-d="-1" data-uid="${uid}" aria-label="Episódio anterior">−</button><b>${l.ep||1}</b><button data-act="ep" data-d="1" data-uid="${uid}" aria-label="Próximo episódio">＋</button></div>`:'')+
+      (m.type==='tv'&&(st.ls==='watching'||st.ls==='stopped')?`<div class="step"><span>Temporada</span><button data-act="ep" data-d="-s" data-uid="${uid}" aria-label="Temporada anterior">−</button><input class="stepin" type="number" inputmode="numeric" min="1" max="99" value="${l.season||1}" data-field="season" data-uid="${uid}" aria-label="Temporada"><button data-act="ep" data-d="s" data-uid="${uid}" aria-label="Próxima temporada">＋</button></div>
+        <div class="step"><span>Episódio</span><button data-act="ep" data-d="-1" data-uid="${uid}" aria-label="Episódio anterior">−</button><input class="stepin" type="number" inputmode="numeric" min="1" max="999" value="${l.ep||1}" data-field="ep" data-uid="${uid}" aria-label="Episódio"><button data-act="ep" data-d="1" data-uid="${uid}" aria-label="Próximo episódio">＋</button></div>`:'')+
       `<button class="sb wide" data-act="rm" data-uid="${uid}">✕ Tirar da lista</button>`;
   }else lista=`<div class="sgrid4">${B('lset','data-s="todo"','🍿','Quero ver',false)}${B('lset','data-s="watching"','▶️','Assistindo',false)}${B('lset','data-s="stopped"','⏹️','Parei',false)}${B('lset','data-s="done"','✅','Assistido',false)}</div>
     <div class="sgrid2">${B('react','data-r="maybe"','🤷','Talvez',st.r==='maybe')}${B('react','data-r="skip"','🚫','Sem interesse',st.r==='skip')}</div>`;
@@ -810,6 +812,7 @@ function renderSheet(){
     ${st.r?`<button class="sb wide" data-act="unreact" data-uid="${uid}">↩ Tirar a marcação “${REACT[st.r].n}”</button>`:''}
     ${(()=>{const fr=friendsOn(uid);return fr.length?`<h4>👥 Amigos</h4><div class="frs">${fr.map(({p,c})=>`<span class="fr">${avatar(p.photo,p.name)}${esc((p.name||'').split(' ')[0])} ${LIBTXT[c][0]} <small>${LIBTXT[c][1]}</small></span>`).join('')}</div>`:''})()}
     <div class="sfoot"><button class="btn" data-act="share1" data-uid="${uid}">💬 Indicar</button>${m.prov&&m.prov.link?`<a class="btn alt" href="${esc(m.prov.link)}" target="_blank" rel="noopener">📺 Onde assistir</a>`:''}</div></div>`;
+  if(keep){const nb=$('#modal .sheet');if(nb)nb.scrollTop=keep}
 }
 function openRate(uid){
   const m=ITEMS.get(uid)||S.list.find(x=>x.uid===uid);if(!m)return;ITEMS.set(uid,ITEMS.get(uid)||m);
@@ -1379,7 +1382,7 @@ const SHARE_TXT='🎬 Radar de Filmes: marca o que você curte e ele indica film
 $('#waShare').href='https://wa.me/?text='+encodeURIComponent(SHARE_TXT+'\n'+SITE);
 async function copyText(t,msg){try{await navigator.clipboard.writeText(t)}catch{const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();document.execCommand('copy');x.remove()}toast(msg)}
 // ---------- atualização automática: ao abrir ou voltar para o app, pega a versão nova sozinho ----------
-const APP_VERSION='2026.12.14-0114';
+const APP_VERSION='2026.12.14-0136';
 let swReg=null;
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').then(r=>swReg=r).catch(()=>{});
 const busyTyping=()=>{const a=document.activeElement;return!$('#modal').hidden||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value)};
@@ -1671,6 +1674,12 @@ function renderPeoplePick(){
   const n=sh.to.size;$('#pubBtn').textContent=n&&sh.wall?`Enviar para ${n} + mural`:n?`Enviar para ${n===1?(PEOPLE[[...sh.to][0]]||{}).name?.split(' ')[0]||'1 pessoa':n+' pessoas'}`:'Publicar no mural';
 }
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+// temporada/episódio digitados na ficha
+document.addEventListener('change',e=>{const i=e.target.closest('.stepin');if(!i)return;const m=listItem(i.dataset.uid);if(!m)return;
+  const v=Math.max(1,Math.min(+i.max||999,parseInt(i.value,10)||1));i.value=v;
+  if(i.dataset.field==='season'&&v!==m.season){m.season=v;m.ep=1;const e2=$('#modal .stepin[data-field="ep"]');if(e2)e2.value=1}else if(i.dataset.field==='ep')m.ep=v;
+  save();if($('#tab-lista').classList.contains('on'))renderList();toast(`📍 Marcado: T${m.season||1} · E${m.ep||1}`)});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('stepin'))e.target.blur()});
 async function publishPost(btn){
   if(!SHARE||needLogin())return;const text=$('#mtext').value.trim();
   if(SHARE.type==='item'&&!text){toast('Escreva o que você achou 🙂');return}
