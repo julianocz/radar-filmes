@@ -253,6 +253,7 @@ nav button{white-space:nowrap}
 .phero{display:flex;gap:14px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}.phero img{width:96px;height:144px;border-radius:12px;object-fit:cover;flex:none}
 @media(min-width:701px){#sres:has(.prow){grid-template-columns:repeat(auto-fill,minmax(165px,1fr))}}
 #tResult{scroll-margin-top:76px}
+.thero{scroll-margin-top:76px}.thero.flash{animation:tflash .9s ease}@keyframes tflash{0%{box-shadow:0 0 0 3px #ff6b4a}100%{box-shadow:0 0 0 0 transparent}}
 @media(max-width:480px){#tab-recs .seg button{flex:1 1 auto;font-size:13px;padding:10px 6px;white-space:nowrap}}
 .tq{margin:8px 0}.tq>b{display:block;font-size:14px;margin-bottom:4px}.tq .chips{margin:0}
 .thero{display:flex;gap:14px;background:linear-gradient(135deg,rgba(255,107,74,.16),var(--card));border:1px solid var(--acc);border-radius:16px;padding:12px;margin:14px 0 10px}
@@ -1131,7 +1132,7 @@ function renderTonight(){
       <div class="ti"><small class="muted">Hoje eu iria de…</small><h3>${esc(m.title)}</h3><div class="meta">${esc(m.year||'')} · ${kindOf(m)}${groupsOf(m.genres).length?' · '+esc(groupsOf(m.genres).slice(0,2).map(k=>GROUPS[k].n).join(' · ')):''}</div>
       <div class="twhy">${why.map(w=>`<span>${esc(w)}</span>`).join('')}</div>
       <div class="tacts"><button class="btn" data-act="lset" data-s="watching" data-uid="${esc(m.uid)}">▶️ Vou assistir</button><button class="btn alt" data-act="open" data-uid="${esc(m.uid)}">ℹ️ Ficha</button><button class="btn alt" data-act="tNext">🔄 Outro</button></div></div></div>
-    ${rest.length?`<div class="tlh"><b>Outras boas opções</b><span class="chips" style="margin:0"><button class="chip${TSORT==='best'?' on':''}" data-act="tsort" data-v="best">Melhor para mim</button><button class="chip${TSORT==='vote'?' on':''}" data-act="tsort" data-v="vote">Maior nota</button></span></div>
+    ${rest.length?`<div class="tlh"><b>Outras boas opções</b><span class="chips" style="margin:0"><button class="chip${TSORT==='best'?' on':''}" data-act="tsort" data-v="best">Melhor para mim</button><button class="chip${TSORT==='vote'?' on':''}" data-act="tsort" data-v="vote">Maior nota</button></span></div><p class="muted" style="margin:2px 0 8px;font-size:12.5px">Toque num título para ele virar o destaque lá em cima.</p>
       <div class="trank">${rest.map(({x,i},k)=>`<button class="trow" data-act="tpickres" data-i="${i}"><span class="rk">${k+1}</span>${x.poster?`<img src="${IMG}w92${esc(x.poster)}" alt="">`:'<span class="noimg2" style="width:40px;height:60px"></span>'}<span class="tt"><b>${esc(x.title)}</b><small>${esc(x.year||'')} · ${kindOf(x)} · 🎯 ${matchPct(x,pr)}%${x.vote?` · ★ ${(+x.vote).toFixed(1)}`:''}${x.src==='list'?' · 📋':''}</small></span></button>`).join('')}</div>`:''}`;
   $('#tResult').scrollIntoView({behavior:'smooth',block:'start'});
 }
@@ -1420,7 +1421,7 @@ document.addEventListener('click',e=>{
   else if(act==='tpick'){TQ[b.dataset.k]=b.dataset.v;store.set('rf_tq',TQ);TRES=[];$('#tResult').innerHTML='';renderTonightForm()}
   else if(act==='tGo')tonightRun();
   else if(act==='tNext'){if(TRES.length>1){TIDX=(TIDX+1)%TRES.length;renderTonight()}}
-  else if(act==='tpickres'){TIDX=+b.dataset.i;renderTonight()}
+  else if(act==='tpickres'){TIDX=+b.dataset.i;renderTonight();const h=document.querySelector('#tResult .thero');if(h){h.scrollIntoView({behavior:'smooth',block:'start'});h.classList.remove('flash');void h.offsetWidth;h.classList.add('flash')}}
   else if(act==='tsort'){TSORT=b.dataset.v;renderTonight()}
   else if(act==='alerts')openAlerts();
   else if(act==='notifOn'){Notification.requestPermission().then(p=>{toast(p==='granted'?'✅ Notificações ativadas':'Notificações não foram permitidas');openAlerts()})}
@@ -1475,7 +1476,7 @@ const SHARE_TXT='🎬 Radar de Filmes: marca o que você curte e ele indica film
 $('#waShare').href='https://wa.me/?text='+encodeURIComponent(SHARE_TXT+'\n'+SITE);
 async function copyText(t,msg){try{await navigator.clipboard.writeText(t)}catch{const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();document.execCommand('copy');x.remove()}toast(msg)}
 // ---------- atualização automática: ao abrir ou voltar para o app, pega a versão nova sozinho ----------
-const APP_VERSION='2026.12.14-0146';
+const APP_VERSION='2026.12.14-0151';
 let swReg=null;
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').then(r=>swReg=r).catch(()=>{});
 const busyTyping=()=>{const a=document.activeElement;return!$('#modal').hidden||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value)};
