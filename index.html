@@ -20,6 +20,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-app
 header{position:sticky;top:0;z-index:20;background:rgba(11,15,23,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .top{max-width:1180px;margin:0 auto;padding:12px 14px 0;display:flex;align-items:center;gap:10px}
 .top h1{font-size:19px;margin:0;letter-spacing:-.2px;flex:1}
+.bell{position:relative;font-size:16px}.bell .n{position:absolute;top:-4px;right:-6px;background:var(--fav);color:#fff;border-radius:10px;padding:0 5px;font:800 11px system-ui;margin:0}
+.al{display:flex;gap:10px;align-items:center;padding:10px;border-radius:12px;background:var(--card2);border:1px solid var(--line);cursor:pointer;text-align:left;color:var(--ink);width:100%}.al.new{border-color:var(--acc)}.al img{width:40px;height:60px;border-radius:6px;object-fit:cover;flex:none}.al .ic{font-size:22px;flex:none;width:40px;text-align:center}.al div{flex:1;min-width:0}.al b{display:block;font-size:14px}.al small{color:var(--mut);font-size:12px}
 .helpb{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--card2);color:var(--ink);font:800 17px system-ui;cursor:pointer}
 .leg h4{margin:10px 0 4px;font-size:14px;color:var(--acc)}.leg dl{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;margin:0;font-size:14px}.leg dt{text-align:center;white-space:nowrap;font-weight:700}.leg dd{margin:0;color:var(--mut)}.top h1 b{color:var(--acc)}
 nav{max-width:1180px;margin:0 auto;display:flex;gap:4px;overflow-x:auto;padding:8px 10px 0}
@@ -256,7 +258,7 @@ nav button{white-space:nowrap}
 <body>
 <div id="gate"><div class="gbox"><img class="logo" src="icon-192.png" alt=""><p>Carregando…</p></div></div>
 <header>
-  <div class="top"><h1>🎬 Radar de <b>Filmes, Séries & Animes</b></h1><button class="helpb" data-act="legend" title="O que é cada ícone" aria-label="Legenda dos ícones">?</button></div>
+  <div class="top"><h1>🎬 Radar de <b>Filmes, Séries & Animes</b></h1><button class="helpb bell" data-act="alerts" title="Avisos" aria-label="Avisos">🔔<span class="n" id="nAlert" hidden>0</span></button><button class="helpb" data-act="legend" title="O que é cada ícone" aria-label="Legenda dos ícones">?</button></div>
   <nav>
     <button data-act="tab" data-tab="buscar" class="on"><span class="ic">🔎</span>Buscar</button>
     <button data-act="tab" data-tab="gostei"><span class="ic">❤️</span>Gostei<span class="n" id="nFav">0</span></button>
@@ -661,6 +663,7 @@ const LEGEND=[
  ['Na ficha',[['❤️ 😐 👎','Já assistiu? Gostei, achei ok ou não gostei. 👎 faz o app evitar parecidos'],['＋ 🤷 🚫','Ainda não viu? Quero ver, talvez (volta em 30 dias) ou sem interesse'],['🍿 ▶️ ✅','Etapa na sua lista: quero ver, assistindo, assistido'],['− T · E ＋','Temporada e episódio em que você parou'],['⏹️ Parei','Parou no meio (comum em séries longas). Guarda onde parou; ▶️ Retomar volta para Assistindo'],['↩','Tirar a marcação / desfazer']]],
  ['Minha lista',[['▶️ Assistir','Começar a ver'],['✓ Terminei','Vai para Assistidos e pergunta o que achou'],['⭐ Avaliar','Dizer o que achou de algo que já viu'],['✅ Assistidos','Tudo o que você já viu: terminados, ❤️, 😐 e 👎']]],
  ['Streaming',[['Logo com borda verde','Streaming que você assina (marque em Ajustes)'],['+2','Mais streamings onde também está'],['💰','Só aluguel ou compra']]],
+ ['No topo',[['🔔','Avisos: chegou no seu streaming, temporada ou episódio novo, indicação de amigo'],['?','Esta legenda']]],
  ['Menu de baixo',[['🔎','Buscar títulos'],['❤️','Seus favoritos e seu gosto'],['✨','Indicações para você e 🆕 Lançamentos'],['📋','Sua lista'],['💬','Mural com os amigos'],['👥','Aprovar pessoas e convites (só você)'],['⚙️','Ajustes, compartilhar, instalar']]]
 ];
 function openLegend(){
@@ -671,6 +674,71 @@ function openLegend(){
 // ---------- ficha do título (abre ao tocar no pôster ou no ⋯) ----------
 let SHEET=null;
 function findItem(uid){return ITEMS.get(uid)||listItem(uid)||S.favs.find(f=>f.uid===uid)||(S.reac[uid]&&S.reac[uid].item)||null}
+// ---------- 🔔 Avisos: chegou no seu streaming, temporada/episódio novo, indicação de amigo ----------
+let ALERTS=store.get('rf_alerts',[]),alertBusy=false;
+function addAlert(a){
+  if(ALERTS.some(x=>x.id===a.id))return false;
+  ALERTS.unshift({...a,at:Date.now(),read:false});ALERTS=ALERTS.slice(0,60);store.set('rf_alerts',ALERTS);alertBadge();return true;
+}
+function alertBadge(){const n=ALERTS.filter(a=>!a.read).length;$('#nAlert').textContent=n;$('#nAlert').hidden=!n}
+async function sysNotify(list){
+  if(!list.length||!('Notification' in window)||Notification.permission!=='granted')return;
+  const title=list.length===1?list[0].title:`${list.length} novidades no Radar`,body=list.length===1?list[0].text:list.slice(0,3).map(a=>a.title).join(' · ');
+  try{const r=swReg||await navigator.serviceWorker.getRegistration();if(r)await r.showNotification(title,{body,icon:'icon-192.png',badge:'icon-192.png',tag:'radar-'+Date.now()});else new Notification(title,{body,icon:'icon-192.png'})}catch{}
+}
+async function checkAlerts(force){
+  if(alertBusy||!KEY()||!S.list.length)return;
+  if(!force&&Date.now()-store.get('rf_alert_ts',0)<6*3600e3)return;
+  alertBusy=true;store.set('rf_alert_ts',Date.now());
+  const fresh=[],today=todayISO();
+  const items=[...S.list.filter(m=>!m.watched&&(m.watching||m.stopped)),...S.list.filter(m=>!m.watched&&!m.watching&&!m.stopped)].slice(0,60);
+  try{
+    await pool(items,4,async m=>{
+      // 1) chegou num streaming que você assina
+      try{
+        const d=await api(`${m.type}/${m.id}/watch/providers`),br=d.results&&d.results.BR;
+        const mp=a=>(a||[]).map(x=>({id:x.provider_id,name:x.provider_name,logo:x.logo_path}));
+        let p=null;if(br){const seen=new Set();p={flat:[...mp(br.flatrate),...mp(br.free),...mp(br.ads)].filter(x=>!seen.has(x.id)&&seen.add(x.id)),rent:mp(br.rent),buy:mp(br.buy),link:br.link||''}}
+        PCACHE.set(m.uid,p);m.prov=p;
+        const now=[...new Set((p?p.flat:[]).filter(x=>mine(x.name)).map(x=>base(x.name)))];
+        if(Array.isArray(m.lastMine)){const neu=now.filter(n=>!m.lastMine.includes(n));if(neu.length){const names=[...new Set(p.flat.filter(x=>neu.includes(base(x.name))).map(x=>short(x.name).replace(' (c/ anúncios)','')))].join(', ');
+          const a={id:`s:${m.uid}:${neu.join(',')}`,kind:'stream',uid:m.uid,poster:m.poster,title:`📺 ${m.title} chegou ${names.includes(',')?'em ':'na '}${names}`,text:'Está num streaming que você assina.'};if(addAlert(a))fresh.push(a)}}
+        m.lastMine=now;
+      }catch{}
+      // 2) séries: temporada nova / episódio chegando
+      if(m.type==='tv'&&(m.watching||m.stopped)){
+        try{
+          const d=await api(`tv/${m.id}`),last=d.last_episode_to_air,next=d.next_episode_to_air;
+          const las=last&&last.season_number||0;
+          if(m.las&&las>m.las){const a={id:`ns:${m.uid}:${las}`,kind:'season',uid:m.uid,poster:m.poster,title:`🆕 Nova temporada de ${m.title}`,text:`A temporada ${las} já está saindo${last.air_date?` (último episódio em ${fmtDate(last.air_date)})`:''}.`};if(addAlert(a))fresh.push(a)}
+          if(next&&next.air_date&&next.air_date>=today&&next.air_date<=new Date(Date.now()+14*864e5).toISOString().slice(0,10)&&m.neA!==next.air_date){
+            const first=next.episode_number===1;
+            const a={id:`ne:${m.uid}:${next.season_number}:${next.episode_number}`,kind:'episode',uid:m.uid,poster:m.poster,title:first?`📅 Temporada ${next.season_number} de ${m.title} estreia ${fmtDate(next.air_date)}`:`📅 Episódio novo de ${m.title} em ${fmtDate(next.air_date)}`,text:`T${next.season_number} · E${next.episode_number}${next.name?` · ${next.name}`:''}`};
+            if(addAlert(a))fresh.push(a);m.neA=next.air_date;
+          }
+          if(las)m.las=las;
+        }catch{}
+      }
+    });
+    save();sysNotify(fresh);
+    if(fresh.length&&!$('#modal').hidden===false)toast(`🔔 ${fresh.length} novidade${fresh.length>1?'s':''} — toque no sino`);
+  }finally{alertBusy=false}
+}
+function recoAlerts(){
+  const fresh=[];
+  for(const r of RECOS_IN)if(!r.seen){const a={id:'r:'+r.id,kind:'reco',uid:r.item?r.item.uid:'',poster:r.item?r.item.poster:'',title:`📬 ${(r.fromName||'Um amigo').split(' ')[0]} te indicou ${r.item?r.item.title:'uma lista'}`,text:r.text||''};if(addAlert(a))fresh.push(a)}
+  if(fresh.length&&document.visibilityState!=='visible')sysNotify(fresh);
+}
+function openAlerts(){
+  const canAsk='Notification' in window&&Notification.permission==='default';
+  $('#modal').innerHTML=`<div class="mbox" role="dialog" aria-label="Avisos"><div class="shead" style="align-items:center"><h3 style="flex:1;margin:0">🔔 Avisos</h3><button class="xb" data-act="mclose" aria-label="Fechar">✕</button></div>
+    ${canAsk?`<button class="btn" data-act="notifOn">🔔 Ativar notificações no celular</button><p class="hint" style="margin:-4px 0 0">Assim o aviso aparece na barra do celular quando você abrir ou voltar para o app.</p>`:''}
+    ${'Notification' in window&&Notification.permission==='denied'?`<p class="hint">As notificações estão bloqueadas nas configurações do celular para este app.</p>`:''}
+    <div style="display:flex;flex-direction:column;gap:8px">${ALERTS.length?ALERTS.map(a=>`<button class="al${a.read?'':' new'}" data-act="${a.kind==='reco'?'goInbox':'open'}" data-uid="${esc(a.uid||'')}">${a.poster?`<img src="${IMG}w92${esc(a.poster)}" alt="">`:`<span class="ic">${a.title.slice(0,2)}</span>`}<div><b>${esc(a.title)}</b><small>${esc(a.text||'')} · ${new Date(a.at).toLocaleDateString('pt-BR')}</small></div></button>`).join(''):empty('Nenhum aviso ainda. O app confere sua lista sempre que você abre: quando algo chegar no seu streaming ou sair temporada nova, aparece aqui.')}</div>
+    <div class="row"><button class="btn alt" data-act="alertCheck" style="flex:1">🔄 Verificar agora</button>${ALERTS.length?`<button class="btn alt" data-act="alertClear">Limpar</button>`:''}</div></div>`;
+  showModal();ALERTS.forEach(a=>a.read=true);store.set('rf_alerts',ALERTS);alertBadge();
+}
+
 // ---------- elenco, direção, trailer e pessoas ----------
 function fillDetails(m,d){
   const c=d.credits||{};
@@ -1258,6 +1326,11 @@ document.addEventListener('click',e=>{
   else if(act==='trailer'){const m=findItem(uid);if(m){m._tr=1;renderSheet()}}
   else if(act==='person'){openPerson(b.dataset.id,b.dataset.name)}
   else if(act==='ptab'){window.__personShow&&window.__personShow(b.dataset.k)}
+  else if(act==='alerts')openAlerts();
+  else if(act==='notifOn'){Notification.requestPermission().then(p=>{toast(p==='granted'?'✅ Notificações ativadas':'Notificações não foram permitidas');openAlerts()})}
+  else if(act==='alertCheck'){closeModal();toast('🔄 Verificando sua lista…');checkAlerts(true).then(()=>{toast(ALERTS.some(a=>!a.read)?'🔔 Tem novidade! Toque no sino.':'Nada novo por enquanto.')})}
+  else if(act==='alertClear'){ALERTS=[];store.set('rf_alerts',ALERTS);alertBadge();openAlerts()}
+  else if(act==='goInbox'){closeModal();FMODE='inbox';showTab('amigos')}
   else if(act==='lgrp'){LGRP=b.dataset.k;store.set('rf_lgrp',LGRP);renderList()}
   else if(act==='provAll'){PROV_ALL=true;renderProvPick()}
   else if(act==='pick'){
@@ -1306,7 +1379,7 @@ const SHARE_TXT='🎬 Radar de Filmes: marca o que você curte e ele indica film
 $('#waShare').href='https://wa.me/?text='+encodeURIComponent(SHARE_TXT+'\n'+SITE);
 async function copyText(t,msg){try{await navigator.clipboard.writeText(t)}catch{const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();document.execCommand('copy');x.remove()}toast(msg)}
 // ---------- atualização automática: ao abrir ou voltar para o app, pega a versão nova sozinho ----------
-const APP_VERSION='2026.12.14-0113';
+const APP_VERSION='2026.12.14-0114';
 let swReg=null;
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').then(r=>swReg=r).catch(()=>{});
 const busyTyping=()=>{const a=document.activeElement;return!$('#modal').hidden||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value)};
@@ -1325,7 +1398,7 @@ async function checkUpdate(force){
     location.reload();
   }catch{}
 }
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){checkUpdate();if(started)setTimeout(()=>checkAlerts(),3000)}});
 window.addEventListener('focus',()=>checkUpdate());
 setInterval(()=>{if(document.visibilityState==='visible')checkUpdate(pendingUpdate)},5*60000);
 document.addEventListener('focusout',()=>{if(pendingUpdate)setTimeout(()=>{if(!busyTyping())checkUpdate(true)},800)});
@@ -1353,8 +1426,9 @@ function startApp(){
   if(!store.get('rf_legend_seen',0))setTimeout(()=>toast('❔ Toque no ? lá em cima para ver o que é cada ícone'),4000);
   if(started)return;started=true;
   $('#keyTitle').textContent=SHARED?'Sua própria chave do TMDB (opcional)':'1. Chave do TMDB (grátis)';
-  syncBtns('');
+  syncBtns('');alertBadge();
   if(!KEY())showTab('ajustes');else if(CUR_TAB==='buscar'&&!$('#sres').innerHTML)showTab(HOME);
+  setTimeout(()=>checkAlerts(),6000);
 }
 let auth=null,db=null,ME=null,IS_ADMIN=false,unsubMe=null,unsubUsers=null,USERS=[];
 const fbOn=!!(FB.config&&FB.config.apiKey);
@@ -1399,7 +1473,7 @@ else{
 }
 // ---------- favoritos e lista guardados na conta (sincroniza entre aparelhos) ----------
 const slimItem=x=>{const o={uid:x.uid,id:x.id,type:x.type,title:x.title||'',year:x.year||'',poster:x.poster||'',genres:x.genres||null,lang:x.lang||'',vote:x.vote||0};
-  if('watched' in x){o.watched=!!x.watched;o.watching=!!x.watching;o.stopped=!!x.stopped;if(x.season)o.season=x.season;if(x.ep)o.ep=x.ep;o.added=x.added||0;o.overview=(x.overview||'').slice(0,400);if(x.prov!==undefined)o.prov=x.prov}return o};
+  if('watched' in x){o.watched=!!x.watched;o.watching=!!x.watching;o.stopped=!!x.stopped;if(x.season)o.season=x.season;if(x.ep)o.ep=x.ep;if(x.lastMine)o.lastMine=x.lastMine;if(x.las)o.las=x.las;if(x.neA)o.neA=x.neA;o.added=x.added||0;o.overview=(x.overview||'').slice(0,400);if(x.prov!==undefined)o.prov=x.prov}return o};
 function mergeArr(a,b){const m=new Map();for(const x of[...(b||[]),...(a||[])])if(x&&x.uid)m.set(x.uid,{...(m.get(x.uid)||{}),...x});return[...m.values()]}
 async function cloudLoad(){
   if(!ME||!db)return;
@@ -1555,7 +1629,7 @@ function watchPeople(){
   if(unsubPeople||!db)return;
   unsubPeople=db.collection('profiles').onSnapshot(q=>{PEOPLE={};q.docs.forEach(d=>{if(!ME||d.id!==ME.uid)PEOPLE[d.id]=safeProfile({id:d.id,...d.data()})});
     if($('#tab-amigos').classList.contains('on'))renderFeed();if(SHEET&&$('#modal .sheet'))renderSheet();if(SHARE&&$('#mPeople'))renderPeoplePick()},e=>console.warn('profiles',e));
-  unsubRin=db.collection('recos').where('toUid','==',ME.uid).onSnapshot(q=>{RECOS_IN=q.docs.map(d=>safeDoc({id:d.id,...d.data({serverTimestamps:'estimate'})})).sort(byNew);feedBadge();if($('#tab-amigos').classList.contains('on'))renderFeed()},e=>console.warn('recos in',e));
+  unsubRin=db.collection('recos').where('toUid','==',ME.uid).onSnapshot(q=>{RECOS_IN=q.docs.map(d=>safeDoc({id:d.id,...d.data({serverTimestamps:'estimate'})})).sort(byNew);feedBadge();recoAlerts();if($('#tab-amigos').classList.contains('on'))renderFeed()},e=>console.warn('recos in',e));
   unsubRout=db.collection('recos').where('fromUid','==',ME.uid).onSnapshot(q=>{RECOS_OUT=q.docs.map(d=>safeDoc({id:d.id,...d.data({serverTimestamps:'estimate'})})).sort(byNew);if($('#tab-amigos').classList.contains('on'))renderFeed()},e=>console.warn('recos out',e));
 }
 const byNew=(a,b)=>((b.createdAt&&b.createdAt.toMillis&&b.createdAt.toMillis())||0)-((a.createdAt&&a.createdAt.toMillis&&a.createdAt.toMillis())||0);
