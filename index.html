@@ -238,6 +238,18 @@ nav button{white-space:nowrap}
 .rep{font-size:14px;background:var(--card2);border-radius:10px;padding:8px 10px;color:var(--mut)}.rep b{color:var(--ink)}
 .frs{display:flex;flex-wrap:wrap;gap:6px}.fr{display:inline-flex;align-items:center;gap:6px;background:var(--card2);border:1px solid var(--line);border-radius:20px;padding:4px 10px 4px 4px;font:700 13px system-ui}.fr img,.fr .av{width:24px;height:24px;border-radius:50%;font-size:11px}.fr small{font-weight:400;color:var(--mut)}
 #fSeg .n{background:var(--fav);color:#fff;border-radius:10px;padding:0 6px;font-size:11px;margin-left:4px}
+.mbox>*{flex-shrink:0}
+.trailer{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000}.trailer iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.dirs{font-size:14px;color:var(--mut)}.lnk{background:none;border:0;color:var(--acc);font:700 14px system-ui;padding:6px 2px;cursor:pointer;min-height:36px}
+.cast{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px 4px}.cast::-webkit-scrollbar{display:none}
+.cast .cp{flex:none;width:84px;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;color:var(--ink);cursor:pointer;padding:0;text-align:center}
+.cast img,.cast .av{width:70px;height:70px;border-radius:50%;object-fit:cover;background:var(--card2);font-size:22px}
+.cast b{font-size:12px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.cast small{font-size:11px;color:var(--mut);line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.prow{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}.prow::-webkit-scrollbar{display:none}
+.pcard2{flex:none;width:132px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;text-align:center}
+.pcard2 img,.pcard2 .av{width:76px;height:76px;border-radius:50%;object-fit:cover;font-size:26px}.pcard2 b{font-size:14px}.pcard2 small{font-size:11px;color:var(--mut);line-height:1.3;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.phero{display:flex;gap:14px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}.phero img{width:96px;height:144px;border-radius:12px;object-fit:cover;flex:none}
+@media(min-width:701px){#sres:has(.prow){grid-template-columns:repeat(auto-fill,minmax(165px,1fr))}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -261,12 +273,13 @@ nav button{white-space:nowrap}
   <section class="tab on" id="tab-buscar">
     <p class="hint">Busque o que você já assistiu e gostou, marque com ❤️ — quanto mais você marcar, melhores ficam as indicações.</p>
     <form class="row" id="fSearch">
-      <input type="text" id="q" placeholder="Ex.: Invocação do Mal, The Office, Naruto…" autocomplete="off">
+      <input type="text" id="q" placeholder="Título, ator ou diretor (ex.: Nolan, The Office)" autocomplete="off">
       <select id="qtype">
         <option value="multi">Tudo</option>
         <option value="movie">🎬 Filmes (com atores)</option>
         <option value="tv">📺 Séries (com atores)</option>
         <option value="anim">🎨 Desenhos e animes</option>
+        <option value="person">👤 Atores e diretores</option>
       </select>
       <button class="btn" type="submit">Buscar</button>
     </form>
@@ -610,8 +623,10 @@ $('#fSearch').addEventListener('submit',async e=>{
   $('#sres').innerHTML=empty('Buscando…');
   try{
     const d=await api(`search/${type}`,{query:q,include_adult:'false'});
-    const arr=(d.results||[]).filter(x=>(x.media_type||type)!=='person').map(x=>norm(x,type)).filter(m=>typePass(m,sel==='multi'?'all':sel));
-    $('#sres').innerHTML=arr.length?arr.map(m=>card(m,{search:1})).join(''):empty('Nada encontrado. Tente o nome original em inglês.');
+    const people=(d.results||[]).filter(x=>(x.media_type||type)==='person'&&x.id).slice(0,type==='person'?20:6);
+    const arr=type==='person'?[]:(d.results||[]).filter(x=>(x.media_type||type)!=='person').map(x=>norm(x,type)).filter(m=>typePass(m,sel==='multi'?'all':sel));
+    $('#sres').innerHTML=(people.length?`<div class="prow" style="grid-column:1/-1">${people.map(personChip).join('')}</div>`:'')+
+      (arr.length?arr.map(m=>card(m,{search:1})).join(''):people.length?'':empty('Nada encontrado. Tente o nome original em inglês.'));
   }catch(err){$('#sres').innerHTML=empty('Erro na busca: '+esc(err.message))}
 });
 
@@ -656,12 +671,50 @@ function openLegend(){
 // ---------- ficha do título (abre ao tocar no pôster ou no ⋯) ----------
 let SHEET=null;
 function findItem(uid){return ITEMS.get(uid)||listItem(uid)||S.favs.find(f=>f.uid===uid)||(S.reac[uid]&&S.reac[uid].item)||null}
+// ---------- elenco, direção, trailer e pessoas ----------
+function fillDetails(m,d){
+  const c=d.credits||{};
+  m.cast=(c.cast||[]).slice(0,15).map(p=>({id:p.id,name:p.name,char:p.character||'',photo:p.profile_path||''}));
+  m.dirs=m.type==='movie'?(c.crew||[]).filter(p=>p.job==='Director').slice(0,3).map(p=>({id:p.id,name:p.name})):(d.created_by||[]).slice(0,3).map(p=>({id:p.id,name:p.name}));
+  const vids=((d.videos||{}).results||[]).filter(v=>v.site==='YouTube'&&/^[\w-]{6,20}$/.test(v.key||''));
+  const pick=vids.find(v=>v.type==='Trailer'&&v.iso_639_1==='pt')||vids.find(v=>v.type==='Trailer')||vids.find(v=>v.type==='Teaser')||vids[0];
+  m.trailer=pick?pick.key:'';
+  m.runtime=m.type==='movie'?(d.runtime||0):((d.episode_run_time||[])[0]||0);
+  m.seasons=d.number_of_seasons||0;m.status=d.status||'';
+}
+const fmtRun=m=>m.type==='movie'?(m.runtime?`⏱️ ${Math.floor(m.runtime/60)?Math.floor(m.runtime/60)+'h ':''}${m.runtime%60?m.runtime%60+'min':''}`.trim():''):(m.seasons?`📺 ${m.seasons} temporada${m.seasons>1?'s':''}${m.runtime?` · ~${m.runtime}min/ep`:''}`:'');
+function personChip(p){
+  const job={Acting:'Ator/atriz',Directing:'Direção',Writing:'Roteiro',Production:'Produção'}[p.known_for_department]||p.known_for_department||'';
+  const known=(p.known_for||[]).map(k=>k.title||k.name).filter(Boolean).slice(0,2).join(', ');
+  return`<button class="pcard2" data-act="person" data-id="${+p.id}" data-name="${esc(p.name)}">${p.profile_path?`<img src="${IMG}w185${esc(p.profile_path)}" alt="" loading="lazy">`:`<span class="av">${esc((p.name||'?')[0])}</span>`}<b>${esc(p.name)}</b><small>${esc(job)}${known?` · ${esc(known)}`:''}</small></button>`;
+}
+async function openPerson(id,name){
+  if(!KEY()){showTab('ajustes');toast('Cole sua chave do TMDB primeiro');return}
+  if(!$('#modal').hidden)closeModal();
+  showTab('buscar');$('#sres').innerHTML=empty(`Carregando ${esc(name)}…`);window.scrollTo(0,0);
+  try{
+    const[p,cr]=await Promise.all([api(`person/${+id}`),api(`person/${+id}/combined_credits`)]);
+    const map=(arr,role)=>(arr||[]).filter(x=>x.media_type==='movie'||x.media_type==='tv').map(x=>{const m=norm(x,x.media_type);m.role=role==='cast'?(x.character||''):(x.job||'');return m});
+    const asCast=map(cr.cast,'cast').filter(m=>!/^(himself|herself|self|ele mesmo|ela mesma)/i.test(m.role)),asCrew=map((cr.crew||[]).filter(x=>['Director','Creator','Screenplay','Writer'].includes(x.job)),'crew');
+    const dedupe=a=>{const s=new Map();a.forEach(m=>{if(!s.has(m.uid))s.set(m.uid,m)});return[...s.values()].filter(m=>m.votes>=15).sort((a,b)=>(b.votes||0)-(a.votes||0))};
+    const C=dedupe(asCast),D=dedupe(asCrew),dirFirst=p.known_for_department==='Directing'||p.known_for_department==='Writing';
+    const show=k=>{const arr=k==='crew'?D:C;
+      $('#personList').innerHTML=arr.length?arr.map(m=>{m.reason=m.role?(k==='crew'?m.role.replace('Director','Direção').replace('Creator','Criação').replace('Screenplay','Roteiro').replace('Writer','Roteiro'):`como ${m.role}`):'';return card(m,{search:1,rec:1})}).join(''):empty('Nada aqui.');
+      $$('#personTabs .chip').forEach(b=>b.classList.toggle('on',b.dataset.k===k))};
+    $('#sres').innerHTML=`<div class="phero" style="grid-column:1/-1">${p.profile_path?`<img src="${IMG}w185${esc(p.profile_path)}" alt="">`:''}<div><h2 style="margin:0">${esc(p.name||name)}</h2>
+      <p class="hint" style="margin:4px 0">${esc({Acting:'Ator/atriz',Directing:'Diretor(a)',Writing:'Roteirista'}[p.known_for_department]||p.known_for_department||'')}${p.birthday?` · nasceu em ${esc(fmtDate(p.birthday))}`:''}${p.place_of_birth?` · ${esc(p.place_of_birth)}`:''}</p>
+      ${p.biography?`<p class="syn" data-act="synx">${esc(p.biography)}</p>`:''}</div></div>
+      <div class="chips" id="personTabs" style="grid-column:1/-1">${C.length?`<button class="chip" data-act="ptab" data-k="cast">🎭 Atuou (${C.length})</button>`:''}${D.length?`<button class="chip" data-act="ptab" data-k="crew">🎬 Dirigiu/criou (${D.length})</button>`:''}</div>
+      <div class="grid" id="personList" style="grid-column:1/-1;margin:0"></div>`;
+    window.__personShow=show;show(dirFirst&&D.length?'crew':C.length?'cast':'crew');
+  }catch(e){$('#sres').innerHTML=empty('Erro: '+esc(e.message))}
+}
 function openSheet(uid){SHEET=uid;renderSheet();showModal()}
 function renderSheet(){
   const uid=SHEET,m=findItem(uid);if(!m)return;ITEMS.set(uid,m);
   if(m.prov===undefined&&PCACHE.has(uid))m.prov=PCACHE.get(uid);
   if(m.prov===undefined&&KEY()&&!m._pv){m._pv=1;getProv(m).catch(()=>{m.prov=null}).then(()=>{if(SHEET===uid&&$('#modal .sheet'))renderSheet()})}
-  if(!m.overview&&KEY()&&!m._det&&m.id){m._det=1;api(`${m.type}/${m.id}`).then(d=>{m.overview=d.overview||'';if(!m.vote)m.vote=d.vote_average||0;if(!m.votes)m.votes=d.vote_count||0;if(!m.poster)m.poster=d.poster_path||'';if(!m.genres||!m.genres.length)m.genres=(d.genres||[]).map(x=>x.id);if(!m.year)m.year=(d.release_date||d.first_air_date||'').slice(0,4);if(SHEET===uid&&$('#modal .sheet'))renderSheet()}).catch(()=>{})}
+  if(KEY()&&!m._det&&m.id){m._det=1;api(`${m.type}/${m.id}`,{append_to_response:'credits,videos',include_video_language:'pt,en,null'}).then(d=>{fillDetails(m,d);m.overview=d.overview||'';if(!m.vote)m.vote=d.vote_average||0;if(!m.votes)m.votes=d.vote_count||0;if(!m.poster)m.poster=d.poster_path||'';if(!m.genres||!m.genres.length)m.genres=(d.genres||[]).map(x=>x.id);if(!m.year)m.year=(d.release_date||d.first_air_date||'').slice(0,4);if(SHEET===uid&&$('#modal .sheet'))renderSheet()}).catch(()=>{})}
   const st=stateOf(m),l=st.l,g=groupsOf(m.genres).map(k=>GROUPS[k].n).join(' · '),a=aw(m),pr=profile();
   const B=(act,extra,ic,label,on)=>`<button class="sb${on?' sel':''}" data-act="${act}" data-uid="${uid}" ${extra} aria-pressed="${!!on}"><span>${ic}</span><small>${label}</small></button>`;
   const info=[m.vote?`★ ${(+m.vote).toFixed(1)}${m.votes?` <span class="muted">(${m.votes>=1000?(m.votes/1000).toFixed(1).replace('.',',')+' mil':m.votes} votos)</span>`:''}`:'',S.favs.length?`🎯 Combina ${matchPct(m,pr)}%`:'',a&&(a[0]||a[1])?`${m.type==='movie'?'🏆 Oscar':'🏆 Emmy'}: ${a[0]} · 🎖️ ${a[1]}`:''].filter(Boolean).map(x=>`<div>${x}</div>`).join('');
@@ -678,7 +731,11 @@ function renderSheet(){
       <div class="si"><h3>${esc(m.title)}</h3><div class="meta">${esc(m.year||'—')} · ${kindOf(m)}</div>${g?`<div class="meta">${esc(g)}</div>`:''}${info?`<div class="sinfo">${info}</div>`:''}<div class="bdgs2">${badges(st)}</div></div>
       <button class="xb" data-act="mclose" aria-label="Fechar">✕</button></div>
     <div class="sprov" data-pv="${uid}">${provHTML(m.prov)}</div>
+    ${fmtRun(m)?`<div class="sinfo" style="color:var(--mut)">${fmtRun(m)}</div>`:''}
     ${m.overview?`<p class="syn" data-act="synx" title="Toque para ler tudo">${esc(m.overview)}</p>`:''}
+    ${m.trailer?(m._tr?`<div class="trailer"><iframe src="https://www.youtube-nocookie.com/embed/${esc(m.trailer)}?autoplay=1&playsinline=1&rel=0" title="Trailer" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`:`<button class="sb wide" data-act="trailer" data-uid="${uid}">▶️ Ver trailer</button>`):''}
+    ${m.dirs&&m.dirs.length?`<div class="dirs">${m.type==='movie'?'🎬 Direção':'✍️ Criação'}: ${m.dirs.map(p=>`<button class="lnk" data-act="person" data-id="${+p.id}" data-name="${esc(p.name)}">${esc(p.name)}</button>`).join(', ')}</div>`:''}
+    ${m.cast&&m.cast.length?`<h4>🎭 Elenco</h4><div class="cast">${m.cast.map(p=>`<button class="cp" data-act="person" data-id="${+p.id}" data-name="${esc(p.name)}">${p.photo?`<img src="${IMG}w185${esc(p.photo)}" alt="" loading="lazy">`:`<span class="av">${esc((p.name||'?')[0])}</span>`}<b>${esc(p.name)}</b><small>${esc(p.char)}</small></button>`).join('')}</div>`:''}
     <h4>Já assistiu? O que achou</h4>
     <div class="sgrid3">${B('sfav','','❤️','Gostei',st.fav)}${B('react','data-r="ok"','😐','Achei ok',st.r==='ok')}${B('react','data-r="bad"','👎','Não gostei',st.r==='bad')}</div>
     <h4>${l?'Na sua lista':'Sua situação com esse título'}</h4>${lista}
@@ -1198,6 +1255,9 @@ document.addEventListener('click',e=>{
   else if(act==='rate'){const r=b.dataset.r;closeModal();if(r==='love'){if(!isFav(uid))toggleFav(uid);renderList();toast('❤️ Que bom! Vou indicar mais coisas assim.')}else if(r==='ok'||r==='bad')react(uid,r);else{renderList();toast('✅ Foi para Assistidos')}}
   else if(act==='ep'){const m=S.list.find(x=>x.uid===uid);if(m){const d=b.dataset.d;if(d==='s'){m.season=(m.season||1)+1;m.ep=1}else if(d==='-s'){m.season=Math.max(1,(m.season||1)-1)}else if(d==='-1'){m.ep=Math.max(1,(m.ep||1)-1)}else m.ep=(m.ep||1)+1;save();renderList()}}
   else if(act==='rm'){const prev=listItem(uid);S.list=S.list.filter(x=>x.uid!==uid);save();syncBtns(uid);rerenderAll();if(prev)toast(`✕ Saiu da lista: ${prev.title}`,()=>{S.list.unshift(prev);save();syncBtns(uid);rerenderAll()})}
+  else if(act==='trailer'){const m=findItem(uid);if(m){m._tr=1;renderSheet()}}
+  else if(act==='person'){openPerson(b.dataset.id,b.dataset.name)}
+  else if(act==='ptab'){window.__personShow&&window.__personShow(b.dataset.k)}
   else if(act==='lgrp'){LGRP=b.dataset.k;store.set('rf_lgrp',LGRP);renderList()}
   else if(act==='provAll'){PROV_ALL=true;renderProvPick()}
   else if(act==='pick'){
@@ -1246,7 +1306,7 @@ const SHARE_TXT='🎬 Radar de Filmes: marca o que você curte e ele indica film
 $('#waShare').href='https://wa.me/?text='+encodeURIComponent(SHARE_TXT+'\n'+SITE);
 async function copyText(t,msg){try{await navigator.clipboard.writeText(t)}catch{const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();document.execCommand('copy');x.remove()}toast(msg)}
 // ---------- atualização automática: ao abrir ou voltar para o app, pega a versão nova sozinho ----------
-const APP_VERSION='2026.12.13-1620';
+const APP_VERSION='2026.12.14-0113';
 let swReg=null;
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').then(r=>swReg=r).catch(()=>{});
 const busyTyping=()=>{const a=document.activeElement;return!$('#modal').hidden||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value)};
