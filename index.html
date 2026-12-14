@@ -252,6 +252,17 @@ nav button{white-space:nowrap}
 .pcard2 img,.pcard2 .av{width:76px;height:76px;border-radius:50%;object-fit:cover;font-size:26px}.pcard2 b{font-size:14px}.pcard2 small{font-size:11px;color:var(--mut);line-height:1.3;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .phero{display:flex;gap:14px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}.phero img{width:96px;height:144px;border-radius:12px;object-fit:cover;flex:none}
 @media(min-width:701px){#sres:has(.prow){grid-template-columns:repeat(auto-fill,minmax(165px,1fr))}}
+#tResult{scroll-margin-top:76px}
+@media(max-width:480px){#tab-recs .seg button{flex:1 1 auto;font-size:13px;padding:10px 6px;white-space:nowrap}}
+.tq{margin:8px 0}.tq>b{display:block;font-size:14px;margin-bottom:4px}.tq .chips{margin:0}
+.thero{display:flex;gap:14px;background:linear-gradient(135deg,rgba(255,107,74,.16),var(--card));border:1px solid var(--acc);border-radius:16px;padding:12px;margin:14px 0 10px}
+.thero .ph{width:120px;flex:none;border-radius:12px;overflow:hidden}.thero .ti{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}.thero h3{margin:0;font-size:20px;line-height:1.2}
+.twhy{display:flex;flex-wrap:wrap;gap:5px}.twhy span{font:700 12px system-ui;background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:4px 7px}
+.tacts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:auto}.tacts .btn{min-height:44px;padding:8px 6px;font-size:14px}.tacts .btn:first-child{grid-column:1/-1}
+.tlh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0}
+.trank{display:flex;flex-direction:column;gap:6px}.trow{display:flex;gap:10px;align-items:center;padding:6px 10px 6px 6px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;text-align:left;min-height:64px}
+.trow img{width:40px;height:60px;border-radius:6px;object-fit:cover;flex:none}.trow .rk{width:24px;text-align:center;font:800 15px system-ui;color:var(--gold);flex:none}.trow .tt{flex:1;min-width:0}.trow b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.trow small{font-size:12px;color:var(--mut)}
+@media(max-width:380px){.thero .ph{width:100px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -304,7 +315,7 @@ nav button{white-space:nowrap}
 
   <!-- INDICAÇÕES -->
   <section class="tab" id="tab-recs">
-    <div class="seg" role="tablist"><button data-act="mode" data-m="recs" class="on">✨ Para você</button><button data-act="mode" data-m="news">🆕 Lançamentos</button></div>
+    <div class="seg" role="tablist"><button data-act="mode" data-m="recs" class="on">✨ Para você</button><button data-act="mode" data-m="news">🆕 Lançamentos</button><button data-act="mode" data-m="tonight">🎲 Hoje?</button></div>
     <div id="newsPane" hidden>
       <div class="chips scroll" id="nSrc">
         <button class="chip on" data-act="nsrc" data-s="stream">📺 Chegou no streaming</button>
@@ -319,6 +330,16 @@ nav button{white-space:nowrap}
       </div>
       <div class="status" id="nStatus"></div>
       <div class="grid" id="news"></div>
+    </div>
+    <div id="tonightPane" hidden>
+      <h2 style="margin:4px 0 2px">🎲 O que assisto hoje?</h2>
+      <p class="hint" style="margin:0 0 8px">Escolha o clima e eu escolho por você, pelo seu gosto e pelas notas. Só entra o que você <b>ainda não viu</b>.</p>
+      <div class="tq"><b>Qual o clima?</b><div class="chips" id="tMood"></div></div>
+      <div class="tq"><b>Filme ou série?</b><div class="chips" id="tType"></div></div>
+      <div class="tq"><b>Quanto tempo você tem?</b><div class="chips" id="tTime"></div></div>
+      <label class="tq" style="display:flex;gap:8px;align-items:center;min-height:40px"><input type="checkbox" id="tMine" style="width:20px;height:20px;accent-color:var(--ok)"> Só nos streamings que eu assino</label>
+      <button class="btn big" data-act="tGo" id="tGo" style="width:100%">🎲 Escolher para mim</button>
+      <div id="tResult"></div>
     </div>
     <div id="recsPane">
     <div class="row"><button class="btn big" data-act="gen" id="genBtn">✨ Gerar / atualizar indicações</button></div>
@@ -1048,11 +1069,78 @@ function showPass(m){
   if(sh==='awards')return!!a&&a[2]>0;
   return true;
 }
+// ---------- 🎲 O que assisto hoje? ----------
+const MOODS={any:{n:'🌀 Tanto faz',g:[]},rir:{n:'😂 Rir',g:['comedia']},tensao:{n:'😱 Tensão / medo',g:['suspense','terror','crime']},chorar:{n:'😢 Me emocionar',g:['drama','romance']},adrenalina:{n:'💥 Adrenalina',g:['acao','guerra','faroeste']},pensar:{n:'🧠 Pensar / viajar',g:['scifi','doc','historia']},romance:{n:'💕 Romance',g:['romance']},leve:{n:'🧸 Leve / família',g:['familia','animacao','comedia']}};
+const TTYPES={any:'Tanto faz',movie:'🎬 Filme',tv:'📺 Série',anim:'🎨 Desenho / anime'};
+const TTIME={any:'Tanto faz',short:'⏱️ Até 1h45',mid:'⏱️ Até 2h30'};
+let TQ=store.get('rf_tq',{mood:'any',type:'any',time:'any'}),TRES=[],TIDX=0,TSORT='best';
+function renderTonightForm(){
+  const chips=(id,obj,key)=>$('#'+id).innerHTML=Object.entries(obj).map(([v,o])=>`<button class="chip${TQ[key]===v?' on':''}" data-act="tpick" data-k="${key}" data-v="${v}">${typeof o==='string'?o:o.n}</button>`).join('');
+  chips('tMood',MOODS,'mood');chips('tType',TTYPES,'type');chips('tTime',TTIME,'time');
+  $('#tTime').closest('.tq').style.opacity=TQ.type==='tv'?.45:1;
+  if(TRES.length)renderTonight();
+}
+function tPass(m){
+  if(TQ.type!=='any'&&!typePass(m,TQ.type))return false;
+  const g=MOODS[TQ.mood].g;if(g.length&&!groupsOf(m.genres).some(k=>g.includes(k)))return false;
+  if(TQ.mood==='rir'&&groupsOf(m.genres).includes('terror'))return false;
+  return true;
+}
+const unseen=m=>{if(!m||!m.uid||isFav(m.uid)||isHidden(m.uid))return false;const r=S.reac[m.uid];if(r&&(r.r==='ok'||r.r==='bad'))return false;const l=listItem(m.uid);return!(l&&l.watched)};
+async function tonightRun(){
+  if(!KEY()){showTab('ajustes');toast('Cole sua chave do TMDB primeiro');return}
+  const btn=$('#tGo');btn.disabled=true;btn.textContent='🎲 Escolhendo…';$('#tResult').innerHTML='';
+  try{
+    const prof=profile(),pool0=new Map();
+    const add=(m,src)=>{if(!unseen(m)||!tPass(m))return;const o=pool0.get(m.uid);if(!o)pool0.set(m.uid,{...m,src});else if(src==='list')o.src='list'};
+    S.list.forEach(m=>{if(!m.watched)add(m,'list')});S.recs.forEach(m=>add(m,'rec'));Object.values(NEWS).forEach(b=>b.items.forEach(m=>add(m,'news')));
+    // pouca opção? busca títulos bem avaliados que combinam com o clima
+    if(pool0.size<15){
+      const g=MOODS[TQ.mood].g.length?MOODS[TQ.mood].g:profile().top.slice(0,3),types=TQ.type==='movie'?['movie']:TQ.type==='tv'?['tv']:['movie','tv'];
+      const mine=$('#tMine').checked&&S.myProv.length?{watch_region:'BR',with_watch_providers:S.myProv.map(p=>p.id).join('|'),with_watch_monetization_types:'flatrate|free|ads'}:{};
+      const jobs=[];for(const t of types){const ids=[...new Set(g.flatMap(k=>(GROUPS[k]||{m:[],t:[]})[t==='movie'?'m':'t']))];
+        let pr={sort_by:'vote_count.desc','vote_average.gte':7,'vote_count.gte':t==='movie'?500:150,...mine};if(ids.length)pr.with_genres=ids.join('|');
+        if(TQ.type==='anim')pr.with_genres='16';else if(TQ.type!=='any')pr.without_genres='16';
+        for(const page of[1,2,3])jobs.push(()=>api(`discover/${t}`,{...pr,page}).then(d=>(d.results||[]).forEach(x=>add(norm(x,t),'disc'))))}
+      await pool(jobs,4,j=>j());
+    }
+    let c=[...pool0.values()];
+    const sc=m=>.5*matchPct(m,prof)/100+.38*bayes(m)/10+(m.src==='list'?.07:0)+(m.prov&&hasMine(m.prov)?.06:0);
+    c.forEach(m=>m.tscore=sc(m));c.sort((a,b)=>b.tscore-a.tscore);c=c.slice(0,40);
+    // onde assistir (e filtro "só meus streamings")
+    await pool(c.filter(m=>m.prov===undefined),6,async m=>{try{await getProv(m)}catch{m.prov=null}});
+    if($('#tMine').checked&&S.myProv.length)c=c.filter(m=>hasMine(m.prov));
+    // tempo: confere a duração dos filmes
+    if(TQ.time!=='any'&&TQ.type!=='tv'){const lim=TQ.time==='short'?105:150;
+      await pool(c.filter(m=>m.type==='movie'&&!m.runtime).slice(0,25),5,async m=>{try{const d=await api(`movie/${m.id}`);m.runtime=d.runtime||0}catch{}});
+      c=c.filter(m=>m.type!=='movie'||(m.runtime&&m.runtime<=lim))}
+    c.forEach(m=>{m.tscore=sc(m);ITEMS.set(m.uid,ITEMS.get(m.uid)||m)});c.sort((a,b)=>b.tscore-a.tscore);
+    TRES=c.slice(0,15);
+    // sorteio com peso: os melhores têm mais chance, mas varia a cada vez
+    const top=TRES.slice(0,5),w=top.map((m,i)=>5-i),tot=w.reduce((a,b)=>a+b,0);let r=Math.random()*tot;TIDX=0;for(let i=0;i<top.length;i++){r-=w[i];if(r<=0){TIDX=i;break}}
+    renderTonight();
+  }catch(e){$('#tResult').innerHTML=empty('Erro: '+esc(e.message))}
+  finally{btn.disabled=false;btn.textContent='🎲 Escolher para mim'}
+}
+function renderTonight(){
+  if(!TRES.length){$('#tResult').innerHTML=empty('Não achei nada com esse clima que você ainda não viu. Tente "Tanto faz" ou desmarque "só meus streamings".');return}
+  const m=TRES[TIDX],pr=profile(),l=listItem(m.uid),pv=m.prov&&m.prov.flat.length?[...m.prov.flat].sort((a,b)=>mine(b.name)-mine(a.name)).slice(0,3).map(x=>short(x.name)).join(', '):'';
+  const why=[`🎯 Combina ${matchPct(m,pr)}%`,m.vote?`★ ${(+m.vote).toFixed(1)}`:'',l?'📋 Está na sua lista':'',pv?`📺 ${pv}${hasMine(m.prov)?' (você assina)':''}`:'',m.type==='movie'&&m.runtime?fmtRun(m):''].filter(Boolean);
+  const rest=TRES.map((x,i)=>({x,i})).filter(o=>o.i!==TIDX).sort((a,b)=>TSORT==='vote'?bayes(b.x)-bayes(a.x):b.x.tscore-a.x.tscore);
+  $('#tResult').innerHTML=`<div class="thero"><button class="ph" data-act="open" data-uid="${esc(m.uid)}" aria-label="Abrir ${esc(m.title)}">${m.poster?`<img src="${IMG}w342${esc(m.poster)}" alt="">`:`<span class="noimg">${esc(m.title)}</span>`}</button>
+      <div class="ti"><small class="muted">Hoje eu iria de…</small><h3>${esc(m.title)}</h3><div class="meta">${esc(m.year||'')} · ${kindOf(m)}${groupsOf(m.genres).length?' · '+esc(groupsOf(m.genres).slice(0,2).map(k=>GROUPS[k].n).join(' · ')):''}</div>
+      <div class="twhy">${why.map(w=>`<span>${esc(w)}</span>`).join('')}</div>
+      <div class="tacts"><button class="btn" data-act="lset" data-s="watching" data-uid="${esc(m.uid)}">▶️ Vou assistir</button><button class="btn alt" data-act="open" data-uid="${esc(m.uid)}">ℹ️ Ficha</button><button class="btn alt" data-act="tNext">🔄 Outro</button></div></div></div>
+    ${rest.length?`<div class="tlh"><b>Outras boas opções</b><span class="chips" style="margin:0"><button class="chip${TSORT==='best'?' on':''}" data-act="tsort" data-v="best">Melhor para mim</button><button class="chip${TSORT==='vote'?' on':''}" data-act="tsort" data-v="vote">Maior nota</button></span></div>
+      <div class="trank">${rest.map(({x,i},k)=>`<button class="trow" data-act="tpickres" data-i="${i}"><span class="rk">${k+1}</span>${x.poster?`<img src="${IMG}w92${esc(x.poster)}" alt="">`:'<span class="noimg2" style="width:40px;height:60px"></span>'}<span class="tt"><b>${esc(x.title)}</b><small>${esc(x.year||'')} · ${kindOf(x)} · 🎯 ${matchPct(x,pr)}%${x.vote?` · ★ ${(+x.vote).toFixed(1)}`:''}${x.src==='list'?' · 📋':''}</small></span></button>`).join('')}</div>`:''}`;
+  $('#tResult').scrollIntoView({behavior:'smooth',block:'start'});
+}
 // ---------- 🆕 Lançamentos: o que acabou de sair, com o quanto combina com você ----------
 let NSRC=store.get('rf_nsrc','stream');const NEWS={},NBUSY=new Set();
 function setMode(m,fromTab){
-  store.set('rf_mode',m);$$('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
-  $('#newsPane').hidden=m!=='news';$('#recsPane').hidden=m==='news';
+  store.set('rf_mode',m);$$('#tab-recs .seg button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+  $('#newsPane').hidden=m!=='news';$('#tonightPane').hidden=m!=='tonight';$('#recsPane').hidden=m!=='recs';
+  if(m==='tonight'){renderTonightForm();return}
   if(m==='news'){$$('#nSrc .chip').forEach(c=>c.classList.toggle('on',c.dataset.s===NSRC));renderNews();if(!NEWS[NSRC])loadNews()}else renderRecs();
 }
 function matchPct(m,prof){
@@ -1329,6 +1417,11 @@ document.addEventListener('click',e=>{
   else if(act==='trailer'){const m=findItem(uid);if(m){m._tr=1;renderSheet()}}
   else if(act==='person'){openPerson(b.dataset.id,b.dataset.name)}
   else if(act==='ptab'){window.__personShow&&window.__personShow(b.dataset.k)}
+  else if(act==='tpick'){TQ[b.dataset.k]=b.dataset.v;store.set('rf_tq',TQ);TRES=[];$('#tResult').innerHTML='';renderTonightForm()}
+  else if(act==='tGo')tonightRun();
+  else if(act==='tNext'){if(TRES.length>1){TIDX=(TIDX+1)%TRES.length;renderTonight()}}
+  else if(act==='tpickres'){TIDX=+b.dataset.i;renderTonight()}
+  else if(act==='tsort'){TSORT=b.dataset.v;renderTonight()}
   else if(act==='alerts')openAlerts();
   else if(act==='notifOn'){Notification.requestPermission().then(p=>{toast(p==='granted'?'✅ Notificações ativadas':'Notificações não foram permitidas');openAlerts()})}
   else if(act==='alertCheck'){closeModal();toast('🔄 Verificando sua lista…');checkAlerts(true).then(()=>{toast(ALERTS.some(a=>!a.read)?'🔔 Tem novidade! Toque no sino.':'Nada novo por enquanto.')})}
@@ -1382,7 +1475,7 @@ const SHARE_TXT='🎬 Radar de Filmes: marca o que você curte e ele indica film
 $('#waShare').href='https://wa.me/?text='+encodeURIComponent(SHARE_TXT+'\n'+SITE);
 async function copyText(t,msg){try{await navigator.clipboard.writeText(t)}catch{const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();document.execCommand('copy');x.remove()}toast(msg)}
 // ---------- atualização automática: ao abrir ou voltar para o app, pega a versão nova sozinho ----------
-const APP_VERSION='2026.12.14-0136';
+const APP_VERSION='2026.12.14-0146';
 let swReg=null;
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').then(r=>swReg=r).catch(()=>{});
 const busyTyping=()=>{const a=document.activeElement;return!$('#modal').hidden||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value)};
