@@ -451,6 +451,7 @@ nav button{white-space:nowrap}
     </div>
     <div class="panel">
       <h2 id="keyTitle">1. Chave do TMDB (grátis)</h2>
+      <p class="hint" id="keyNote" hidden>Você <b>não precisa</b> criar chave: o administrador libera uma para todos. Se apareceu aviso de chave, peça para ele.</p>
       <ol class="steps">
         <li>Crie uma conta em <a href="https://www.themoviedb.org/signup" target="_blank" rel="noopener">themoviedb.org</a>.</li>
         <li>Vá em <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">Configurações → API</a> e peça uma chave (uso pessoal).</li>
@@ -540,12 +541,20 @@ save();
 const ITEMS=new Map(), PCACHE=new Map();
 S.recs.forEach(m=>{ITEMS.set(m.uid,m);if(m.prov!==undefined)PCACHE.set(m.uid,m.prov)});
 
-let tt,UNDO=null;function toast(msg,undo){const t=$('#toast');UNDO=undo||null;t.innerHTML=esc(msg)+(undo?' <button data-act="undo" style="margin-left:8px;background:none;border:0;color:var(--acc);font:700 14px system-ui;cursor:pointer">Desfazer</button>':'');
-  t.classList.toggle('act',!!undo);t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>{t.classList.remove('show','act');UNDO=null},undo?4500:1800)}
+let tt,UNDO=null;function toast(msg,undo,label,ms){const t=$('#toast');UNDO=undo||null;t.innerHTML=esc(msg)+(undo?' <button data-act="undo" style="margin-left:8px;background:none;border:0;color:var(--acc);font:700 14px system-ui;cursor:pointer">'+esc(label||'Desfazer')+'</button>':'');
+  t.classList.toggle('act',!!undo);t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>{t.classList.remove('show','act');UNDO=null},ms||(undo?4500:1800))}
 
 let SHARED='';const KEY=()=>S.key||SHARED;
+function noKey(){
+  if(fbOn&&ME&&!IS_ADMIN){toast('⏳ O app está sem a chave de filmes. Avise o administrador (ou tente de novo em instantes).',null,null,5000);reloadShared();return}
+  if(fbOn&&IS_ADMIN){showTab('admin');toast('🔑 Salve a chave em "Chave do TMDB para todos"',null,null,5000);return}
+  showTab('ajustes');toast('Cole sua chave do TMDB primeiro')}
+async function reloadShared(){if(!db||!ME)return;try{const c=await db.collection('config').doc('tmdb').get();SHARED=c.exists?String(c.data().key||''):'';keyUI()}catch(e){}}
+function keyUI(){const t=$('#keyTitle');if(!t)return;
+  t.textContent=SHARED?'Sua própria chave do TMDB (opcional)':(fbOn&&ME&&!IS_ADMIN?'Chave do TMDB (opcional)':'1. Chave do TMDB (grátis)');
+  const h=$('#keyNote');if(h)h.hidden=!(fbOn&&ME&&!IS_ADMIN&&!SHARED&&!S.key)}
 async function api(path,params={}){
-  if(!KEY()){showTab('ajustes');toast('Cole sua chave do TMDB primeiro');throw new Error('sem chave')}
+  if(!KEY()){noKey();throw new Error('sem chave')}
   const u=new URL('https://api.themoviedb.org/3/'+path);
   u.searchParams.set('language','pt-BR');
   for(const[k,v]of Object.entries(params))if(v!==undefined&&v!=='')u.searchParams.set(k,v);
@@ -779,7 +788,7 @@ function personChip(p){
   return`<button class="pcard2" data-act="person" data-id="${+p.id}" data-name="${esc(p.name)}">${p.profile_path?`<img src="${IMG}w185${esc(p.profile_path)}" alt="" loading="lazy">`:`<span class="av">${esc((p.name||'?')[0])}</span>`}<b>${esc(p.name)}</b><small>${esc(job)}${known?` · ${esc(known)}`:''}</small></button>`;
 }
 async function openPerson(id,name){
-  if(!KEY()){showTab('ajustes');toast('Cole sua chave do TMDB primeiro');return}
+  if(!KEY()){noKey();return}
   if(!$('#modal').hidden)closeModal();
   showTab('buscar');$('#sres').innerHTML=empty(`Carregando ${esc(name)}…`);window.scrollTo(0,0);
   try{
@@ -946,7 +955,7 @@ function provParams(extraIds){
 async function discoverMore(key,label,reason,params){
   key+='|'+$('#fType').value+'|'+$('#fSort').value+'|'+$('#fShow').value;
   if(BUSY.has(key))return;
-  if(!KEY()){showTab('ajustes');toast('Cole sua chave do TMDB primeiro');return}
+  if(!KEY()){noKey();return}
   BUSY.add(key);renderRecs();
   const st=t=>$('#status').textContent=t;st(`Buscando ${label}…`);
   const p0=NEXTPG[key]||1;NEXTPG[key]=p0+2;
@@ -1089,7 +1098,7 @@ function tPass(m){
 }
 const unseen=m=>{if(!m||!m.uid||isFav(m.uid)||isHidden(m.uid))return false;const r=S.reac[m.uid];if(r&&(r.r==='ok'||r.r==='bad'))return false;const l=listItem(m.uid);return!(l&&l.watched)};
 async function tonightRun(){
-  if(!KEY()){showTab('ajustes');toast('Cole sua chave do TMDB primeiro');return}
+  if(!KEY()){noKey();return}
   const btn=$('#tGo');btn.disabled=true;btn.textContent='🎲 Escolhendo…';$('#tResult').innerHTML='';
   try{
     const prof=profile(),pool0=new Map();
@@ -1154,7 +1163,7 @@ const monthsAgo=k=>{const d=new Date();d.setMonth(d.getMonth()-k);return new Dat
 const fmtDate=d=>d?d.split('-').reverse().join('/'):'';
 async function loadNews(more){
   const src=NSRC;if(NBUSY.has(src))return;
-  if(!KEY()){showTab('ajustes');toast('Cole sua chave do TMDB primeiro');return}
+  if(!KEY()){noKey();return}
   NBUSY.add(src);renderNews();
   const st=t=>$('#nStatus').textContent=t,box=NEWS[src]||(NEWS[src]={items:[],page:0,seen:new Set()});
   const p0=box.page+1;box.page+=2;st('Buscando lançamentos…');
@@ -1476,7 +1485,7 @@ const SHARE_TXT='🎬 Radar de Filmes: marca o que você curte e ele indica film
 $('#waShare').href='https://wa.me/?text='+encodeURIComponent(SHARE_TXT+'\n'+SITE);
 async function copyText(t,msg){try{await navigator.clipboard.writeText(t)}catch{const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();document.execCommand('copy');x.remove()}toast(msg)}
 // ---------- atualização automática: ao abrir ou voltar para o app, pega a versão nova sozinho ----------
-const APP_VERSION='2026.12.14-0151';
+const APP_VERSION='2026.12.17-2311';
 let swReg=null;
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').then(r=>swReg=r).catch(()=>{});
 const busyTyping=()=>{const a=document.activeElement;return!$('#modal').hidden||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value)};
@@ -1522,9 +1531,9 @@ function startApp(){
   gateHide();
   if(!store.get('rf_legend_seen',0))setTimeout(()=>toast('❔ Toque no ? lá em cima para ver o que é cada ícone'),4000);
   if(started)return;started=true;
-  $('#keyTitle').textContent=SHARED?'Sua própria chave do TMDB (opcional)':'1. Chave do TMDB (grátis)';
+  keyUI();
   syncBtns('');alertBadge();
-  if(!KEY())showTab('ajustes');else if(CUR_TAB==='buscar'&&!$('#sres').innerHTML)showTab(HOME);
+  if(!KEY()&&!(fbOn&&ME&&!IS_ADMIN))showTab('ajustes');else if(CUR_TAB==='buscar'&&!$('#sres').innerHTML)showTab(HOME);
   setTimeout(()=>checkAlerts(),6000);
 }
 let auth=null,db=null,ME=null,IS_ADMIN=false,unsubMe=null,unsubUsers=null,USERS=[];
@@ -1551,7 +1560,8 @@ else{
       const st=snap.data().status;
       $('#acct').hidden=false;$('#acctMail').textContent='Conectado como '+(u.email||'');
       if(st==='approved'||IS_ADMIN){
-        try{const c=await db.collection('config').doc('tmdb').get();SHARED=c.exists?String(c.data().key||''):''}catch{SHARED=''}
+        for(let t=0;t<2;t++){try{const c=await db.collection('config').doc('tmdb').get();SHARED=c.exists?String(c.data().key||''):'';break}catch{SHARED='';await new Promise(r=>setTimeout(r,1500))}}
+        if(IS_ADMIN&&!SHARED&&S.key)setTimeout(()=>toast('⚠️ Seus amigos estão sem a chave do TMDB.',async()=>{try{await db.collection('config').doc('tmdb').set({key:S.key});SHARED=S.key;$('#sharedKey').value=S.key;toast('✅ Chave liberada para todos os aprovados')}catch(err){toast('Erro: '+err.message)}},'Liberar a minha',15000),1500);
         $('#navAdmin').hidden=!IS_ADMIN;if(IS_ADMIN){$('#sharedKey').value=SHARED;watchUsers();watchInvites()}
         startApp();cloudLoad();watchPosts();watchPeople();
       }else if(st==='blocked'){
@@ -1902,7 +1912,7 @@ async function delComment(pid,cid){
 }
 $('#fShared').addEventListener('submit',async e=>{
   e.preventDefault();const k=$('#sharedKey').value.trim();
-  try{await db.collection('config').doc('tmdb').set({key:k});SHARED=k;toast('✅ Chave salva para todos os aprovados');loadProviders()}catch(err){toast('Erro: '+err.message)}
+  try{await db.collection('config').doc('tmdb').set({key:k});SHARED=k;toast('✅ Chave salva para todos os aprovados');keyUI();loadProviders()}catch(err){toast('Erro: '+err.message)}
 });
 // ---------- convite para instalar: aparece quando o site é aberto no navegador do celular ----------
 {
